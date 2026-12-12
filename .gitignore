@@ -1,0 +1,11 @@
+.env
+.chroma/
+__pycache__/
+.pytest_cache/
+.cache/
+outputs/alert_*.json
+outputs/debug/
+outputs/evaluation_export.*
+review_audit.jsonl
+bilingual_review_scores.csv
+simulated_outbox/

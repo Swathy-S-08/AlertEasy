@@ -1,0 +1,63 @@
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+<cap:identifier>IN-1797087616979009_9</cap:identifier>
+<cap:sender>Uttarakhand-SDMA</cap:sender>
+<cap:sent>2026-12-12T20:36:03+05:30</cap:sent>
+<cap:status>Actual</cap:status>
+<cap:msgType>Update</cap:msgType>
+<cap:scope>Public</cap:scope>
+<cap:restriction/>
+<cap:addresses/>
+<cap:note/>
+<cap:references>IMD-Dehradun,IN-1797087616979009_65,2026-12-12T20:29:11+05:30</cap:references>
+<cap:incidents/>
+<cap:info>
+<cap:language>en-IN</cap:language>
+<cap:category>Met</cap:category>
+<cap:event>Thunder shower</cap:event>
+<cap:urgency>Expected</cap:urgency>
+<cap:severity>Moderate</cap:severity>
+<cap:certainty>Likely</cap:certainty>
+<cap:audience>1</cap:audience>
+<cap:effective>2026-12-12T20:24:00+05:30</cap:effective>
+<cap:onset>2026-12-12T20:36:03+05:30</cap:onset>
+<cap:expires>2026-12-12T23:24:00+05:30</cap:expires>
+<cap:headline>(2026/12/12 20:24) Watch: Light rain at a few places and Thunderstorm accompanied with lightning/gusty wind (30-40 kmph) at isolated places is very likely to occur over Almora, Bageshwar, Champawat, Nainital, Pithoragarh, Udham Singh Nagar dsitricts in next 3 hours.</cap:headline>
+<cap:description/>
+<cap:instruction>Please follow SDMA guidelines.</cap:instruction>
+<cap:contact/>
+<cap:parameter>
+<cap:valueName>Polygon URL</cap:valueName>
+<cap:value>https://sachet.ndma.gov.in/cap_public_website/FetchPolygonXMLFile?identifier=1797087616979009</cap:value>
+</cap:parameter>
+<cap:area>
+<cap:areaDesc>at isolated places</cap:areaDesc>
+<cap:altitude>0</cap:altitude>
+<cap:ceiling>0</cap:ceiling>
+</cap:area>
+</cap:info>
+<cap:info>
+<cap:language>HI</cap:language>
+<cap:category>Met</cap:category>
+<cap:event>Thunder shower</cap:event>
+<cap:urgency>Expected</cap:urgency>
+<cap:severity>Moderate</cap:severity>
+<cap:certainty>Likely</cap:certainty>
+<cap:audience>1</cap:audience>
+<cap:effective>2026-12-12T20:24:00+05:30</cap:effective>
+<cap:onset>2026-12-12T20:36:03+05:30</cap:onset>
+<cap:expires>2026-12-12T23:24:00+05:30</cap:expires>
+<cap:headline>(2026/12/12 20:24)वाच:अगले 03घंटो के दौरान आपके क्षेत्र में कुछ स्थानों पर हल्की वर्षा एवं कहीं कहीं गर्जन के साथ आकाशीय बिजली चमकने,झोंकेदार हवाएं (30-40 कि.मी./घंटा) चलने की संभावना |</cap:headline>
+<cap:description/>
+<cap:instruction>Please follow SDMA guidelines.</cap:instruction>
+<cap:contact/>
+<cap:parameter>
+<cap:valueName>Polygon URL</cap:valueName>
+<cap:value>https://sachet.ndma.gov.in/cap_public_website/FetchPolygonXMLFile?identifier=1797087616979009</cap:value>
+</cap:parameter>
+<cap:area>
+<cap:areaDesc>at isolated places</cap:areaDesc>
+<cap:altitude>0</cap:altitude>
+<cap:ceiling>0</cap:ceiling>
+</cap:area>
+</cap:info>
+</cap:alert>
