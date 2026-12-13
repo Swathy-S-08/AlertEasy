@@ -1,0 +1,17 @@
+{
+  "content": "Watch: heavy snow is very likely at isolated places in Bageshwar, Chamoli, Pithoragarh, Rudraprayag, Uttarkashi in the next 24 hours, 2026 12 11 14 3500 meter and 3500 meter and above, until 11:14 AM IST on 12 December.  \nThis updates an earlier alert.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 198,
+    "prompt_tokens": 689,
+    "total_tokens": 887,
+    "completion_time": 0.207612412,
+    "completion_tokens_details": {
+      "reasoning_tokens": 102
+    },
+    "prompt_time": 0.040416963,
+    "prompt_tokens_details": null,
+    "queue_time": 0.257536244,
+    "total_time": 0.248029375
+  },
+  "finish_reason": "stop"
+}

@@ -1,0 +1,17 @@
+{
+  "content": "वाच, अल्मोड़ा, बागेश्वर, चंपावत, नैनीताल, पिथौरागढ़, ऊधम सिंह नगर, कुछ स्थानों पर, अगले 3 घंटे, 30-40 kmph, गरज के साथ बारिश होने की बहुत अधिक संभावना है, 12 December 11:24 PM IST।  \nयह पहले जारी अलर्ट का अपडेट है और यह 12 दिसंबर को रात 11:24 बजे (IST) तक मान्य है।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 311,
+    "prompt_tokens": 812,
+    "total_tokens": 1123,
+    "completion_time": 0.316103117,
+    "completion_tokens_details": {
+      "reasoning_tokens": 184
+    },
+    "prompt_time": 0.043737682,
+    "prompt_tokens_details": null,
+    "queue_time": 0.286668113,
+    "total_time": 0.359840799
+  },
+  "finish_reason": "stop"
+}

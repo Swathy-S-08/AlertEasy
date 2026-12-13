@@ -1,0 +1,63 @@
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+<cap:identifier>IN-1797087616408009_9</cap:identifier>
+<cap:sender>Uttarakhand-SDMA</cap:sender>
+<cap:sent>2026-12-12T20:34:35+05:30</cap:sent>
+<cap:status>Actual</cap:status>
+<cap:msgType>Update</cap:msgType>
+<cap:scope>Public</cap:scope>
+<cap:restriction/>
+<cap:addresses/>
+<cap:note/>
+<cap:references>IMD-Dehradun,IN-1797087616408009_65,2026-12-12T20:29:11+05:30</cap:references>
+<cap:incidents/>
+<cap:info>
+<cap:language>HI</cap:language>
+<cap:category>Met</cap:category>
+<cap:event>Moderate Rain</cap:event>
+<cap:urgency>Expected</cap:urgency>
+<cap:severity>Severe</cap:severity>
+<cap:certainty>Likely</cap:certainty>
+<cap:audience>1</cap:audience>
+<cap:effective>2026-12-12T20:19:00+05:30</cap:effective>
+<cap:onset>2026-12-12T20:34:35+05:30</cap:onset>
+<cap:expires>2026-12-12T23:19:00+05:30</cap:expires>
+<cap:headline>(2026/12/12 20:19) अल्मोड़ा, नैनीताल में अगले 3 घंटों के दौरान कुछ जगहों पर मध्यम बारिश और कहीं-कहीं गरज-चमक के साथ बिजली गिरने या तेज हवाएं (30-40 किमी प्रति घंटा) चलने की प्रबल संभावना है।</cap:headline>
+<cap:description/>
+<cap:instruction>Please follow SDMA guidelines.</cap:instruction>
+<cap:contact/>
+<cap:parameter>
+<cap:valueName>Polygon URL</cap:valueName>
+<cap:value>https://sachet.ndma.gov.in/cap_public_website/FetchPolygonXMLFile?identifier=1797087616408009</cap:value>
+</cap:parameter>
+<cap:area>
+<cap:areaDesc>Dhanachuli, ramgarh mukteshwar chausali almora and adjoining areas</cap:areaDesc>
+<cap:altitude>0</cap:altitude>
+<cap:ceiling>0</cap:ceiling>
+</cap:area>
+</cap:info>
+<cap:info>
+<cap:language>en-IN</cap:language>
+<cap:category>Met</cap:category>
+<cap:event>Moderate Rain</cap:event>
+<cap:urgency>Expected</cap:urgency>
+<cap:severity>Severe</cap:severity>
+<cap:certainty>Likely</cap:certainty>
+<cap:audience>1</cap:audience>
+<cap:effective>2026-12-12T20:19:00+05:30</cap:effective>
+<cap:onset>2026-12-12T20:34:35+05:30</cap:onset>
+<cap:expires>2026-12-12T23:19:00+05:30</cap:expires>
+<cap:headline>(2026/12/12 20:19) Alert: Moderate Rain at a few places and Thunderstorm accompanied with lightning/gusty wind (30-40 kmph) at isolated places is very likely to occur over Almora and Nainital districts of uttarakhand in next 3 hours.</cap:headline>
+<cap:description/>
+<cap:instruction>Please follow SDMA guidelines.</cap:instruction>
+<cap:contact/>
+<cap:parameter>
+<cap:valueName>Polygon URL</cap:valueName>
+<cap:value>https://sachet.ndma.gov.in/cap_public_website/FetchPolygonXMLFile?identifier=1797087616408009</cap:value>
+</cap:parameter>
+<cap:area>
+<cap:areaDesc>Dhanachuli, ramgarh mukteshwar chausali almora and adjoining areas</cap:areaDesc>
+<cap:altitude>0</cap:altitude>
+<cap:ceiling>0</cap:ceiling>
+</cap:area>
+</cap:info>
+</cap:alert>

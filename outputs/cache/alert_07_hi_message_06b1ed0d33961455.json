@@ -1,0 +1,17 @@
+{
+  "content": "चेतावनी, बिजली के साथ गरज-तूफान होने की संभावना है, छिटपुट स्थानों पर, अल्मोड़ा, बागेश्वर, चंपावत, नैनीताल, पौड़ी गढ़वाल, पिथौरागढ़, अगले 3 घंटे, 12 December 9:58 PM IST.  \nयह पहले जारी अलर्ट का अपडेट है और यह 12 दिसंबर को रात 9:58 बजे (IST) तक मान्य है।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 371,
+    "prompt_tokens": 857,
+    "total_tokens": 1228,
+    "completion_time": 0.383638234,
+    "completion_tokens_details": {
+      "reasoning_tokens": 243
+    },
+    "prompt_time": 0.046370098,
+    "prompt_tokens_details": null,
+    "queue_time": 0.368370537,
+    "total_time": 0.430008332
+  },
+  "finish_reason": "stop"
+}

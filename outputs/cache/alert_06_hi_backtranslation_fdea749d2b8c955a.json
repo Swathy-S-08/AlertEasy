@@ -1,0 +1,17 @@
+{
+  "content": "Warning, in Almora and Nainital, moderate rain is very likely at a few places for the next 3 hours at a speed of 30-40 kmph, until 11:19 PM IST on 12 December.  \nThis updates an earlier alert and is valid until 11:19 PM IST on 12 December.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 191,
+    "prompt_tokens": 310,
+    "total_tokens": 501,
+    "completion_time": 0.202582362,
+    "completion_tokens_details": {
+      "reasoning_tokens": 106
+    },
+    "prompt_time": 0.015712862,
+    "prompt_tokens_details": null,
+    "queue_time": 0.318438123,
+    "total_time": 0.218295224
+  },
+  "finish_reason": "stop"
+}

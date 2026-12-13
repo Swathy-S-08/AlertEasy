@@ -1,0 +1,17 @@
+{
+  "content": "Alert: thunderstorm with lightning is likely at isolated places in Almora, Bageshwar, Champawat, Nainital, Pauri Garhwal, Pithoragarh in the next 3 hours, until 9:58 PM IST on 12 December.  \nThis updates an earlier alert.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 306,
+    "prompt_tokens": 564,
+    "total_tokens": 870,
+    "completion_time": 0.327827536,
+    "completion_tokens_details": {
+      "reasoning_tokens": 226
+    },
+    "prompt_time": 0.030695533,
+    "prompt_tokens_details": null,
+    "queue_time": 0.365409384,
+    "total_time": 0.358523069
+  },
+  "finish_reason": "stop"
+}

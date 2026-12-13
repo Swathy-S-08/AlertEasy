@@ -1,0 +1,17 @@
+{
+  "content": "Watch: thunder shower is very likely at a few places in Almora, Bageshwar, Champawat, Nainital, Pithoragarh, Udham Singh Nagar in the next 30-40 kmph the next 3 hours until 11:24 PM IST on 12 December.  \nThis updates an earlier alert.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 185,
+    "prompt_tokens": 699,
+    "total_tokens": 884,
+    "completion_time": 0.198703138,
+    "completion_tokens_details": {
+      "reasoning_tokens": 99
+    },
+    "prompt_time": 0.047078039,
+    "prompt_tokens_details": null,
+    "queue_time": 0.283214578,
+    "total_time": 0.245781177
+  },
+  "finish_reason": "stop"
+}

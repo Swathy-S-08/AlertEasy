@@ -1,0 +1,17 @@
+{
+  "content": "Watch: dense fog is likely at a few places in Dehradun, Haridwar, Pauri Garhwal, Tehri in the next 3 hours until 11:52 PM IST on 12 December.  \nThis updates an earlier alert.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 157,
+    "prompt_tokens": 549,
+    "total_tokens": 706,
+    "completion_time": 0.164088658,
+    "completion_tokens_details": {
+      "reasoning_tokens": 88
+    },
+    "prompt_time": 0.02967049,
+    "prompt_tokens_details": null,
+    "queue_time": 0.252042292,
+    "total_time": 0.193759148
+  },
+  "finish_reason": "stop"
+}

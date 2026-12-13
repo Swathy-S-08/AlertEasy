@@ -1,0 +1,17 @@
+{
+  "content": "वाच: देहरादून, हरिद्वार, पौड़ी गढ़वाल, टिहरी के कुछ स्थानों पर अगले 3 घंटे घना कोहरा छाने की संभावना।  \nयह पहले जारी अलर्ट का अपडेट है और यह 12 दिसंबर को रात 11:52 बजे (IST) तक मान्य है।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 442,
+    "prompt_tokens": 578,
+    "total_tokens": 1020,
+    "completion_time": 0.473317665,
+    "completion_tokens_details": {
+      "reasoning_tokens": 347
+    },
+    "prompt_time": 0.041201689,
+    "prompt_tokens_details": null,
+    "queue_time": 0.049977599,
+    "total_time": 0.514519354
+  },
+  "finish_reason": "stop"
+}

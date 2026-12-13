@@ -1,0 +1,17 @@
+{
+  "content": "वाच: नैनीताल, ऊधम सिंह नगर के कुछ स्थानों पर अगले 3 घंटे घना कोहरा छाने की बहुत अधिक संभावना है।  \nयह पहले जारी अलर्ट का अपडेट है और यह 13 दिसंबर को रात 1:33 बजे (IST) तक मान्य है।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 430,
+    "prompt_tokens": 472,
+    "total_tokens": 902,
+    "completion_time": 0.449571288,
+    "completion_tokens_details": {
+      "reasoning_tokens": 342
+    },
+    "prompt_time": 0.028548015,
+    "prompt_tokens_details": null,
+    "queue_time": 0.368424378,
+    "total_time": 0.478119303
+  },
+  "finish_reason": "stop"
+}

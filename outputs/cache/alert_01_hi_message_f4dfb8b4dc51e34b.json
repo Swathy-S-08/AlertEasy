@@ -1,0 +1,17 @@
+{
+  "content": "निगरानी: घना कोहरा बहुत अधिक संभावना है कुछ स्थानों पर नैनीताल, ऊधम सिंह नगर में अगले 3 घंटे के लिए, 13 दिसंबर 1:33 रात बजे IST तक।  \nपहले जारी अलर्ट का अपडेट।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 191,
+    "prompt_tokens": 609,
+    "total_tokens": 800,
+    "completion_time": 0.202577588,
+    "completion_tokens_details": {
+      "reasoning_tokens": 110
+    },
+    "prompt_time": 0.038104271,
+    "prompt_tokens_details": null,
+    "queue_time": 0.365778413,
+    "total_time": 0.240681859
+  },
+  "finish_reason": "stop"
+}
