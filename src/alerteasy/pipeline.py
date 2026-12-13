@@ -44,7 +44,11 @@ def _call_text(ask_llm: Callable[[str], Any], prompt: str) -> str:
 
 
 def search_glossary(query: str, search_fn: Callable[[str, int], list[str]], ask_llm: Callable[[str], Any], top_k: int = 5) -> list[str]:
-    """Use the existing SEARCH/ANSWER loop to expand retrieval; retain retrieved text as evidence."""
+    """Prefer local Chroma retrieval; use the SEARCH/ANSWER loop only as fallback."""
+    direct_docs = search_fn(query, top_k)
+    if direct_docs:
+        return list(dict.fromkeys(direct_docs))
+
     task_path = Path(__file__).resolve().parents[1] / "03_agentic_rag" / "task.py"
     spec = importlib.util.spec_from_file_location("alerteasy_original_agent_loop", task_path)
     if spec is None or spec.loader is None:

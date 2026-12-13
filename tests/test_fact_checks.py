@@ -113,6 +113,16 @@ def test_dotted_date_is_not_counted_as_sentence_breaks():
     assert len(_sentences(text)) == 3
 
 
+def test_glossary_search_uses_local_chroma_results_without_spending_an_llm_call():
+    from src.alerteasy.pipeline import search_glossary
+
+    def should_not_call(_prompt):
+        raise AssertionError("Glossary retrieval should not call the LLM when Chroma has results")
+
+    docs = ["Nainital | English: Nainital | Hindi: नैनीताल"]
+    assert search_glossary("fog Nainital", lambda _query, _count: docs, should_not_call) == docs
+
+
 def test_third_configured_language_is_supported(monkeypatch):
     import importlib
     from src.alerteasy import pipeline
