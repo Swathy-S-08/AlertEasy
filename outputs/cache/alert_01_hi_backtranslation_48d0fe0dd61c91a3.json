@@ -1,0 +1,17 @@
+{
+  "content": "Watch: dense fog is very likely at a few places in Nainital, Udham Singh Nagar for the next 3 hours.  \nThis updates an earlier alert and is valid until 1:33 AM IST on 13 December.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 195,
+    "prompt_tokens": 286,
+    "total_tokens": 481,
+    "completion_time": 0.196474595,
+    "completion_tokens_details": {
+      "reasoning_tokens": 131
+    },
+    "prompt_time": 0.015107084,
+    "prompt_tokens_details": null,
+    "queue_time": 0.368550898,
+    "total_time": 0.211581679
+  },
+  "finish_reason": "stop"
+}

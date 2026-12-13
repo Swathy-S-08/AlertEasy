@@ -19,7 +19,7 @@ LANGUAGE_CATALOG: dict[str, dict[str, Any]] = {
     },
     "hi": {
         "name": "Hindi", "digits": "०१२३४५६७८९", "readability": "sentence_proxy",
-        "certainty": {"very likely": ["बहुत अधिक संभावना है", "होने की बहुत अधिक संभावना"], "likely": ["संभावना", "संभव"], "possible": ["हो सकता", "संभव"]},
+        "certainty": {"very likely": ["बहुत अधिक संभावना है", "होने की बहुत अधिक संभावना"], "likely": ["संभावना है", "संभव है"], "possible": ["संभावना है", "हो सकता है"]},
         "scope": {"few places": ["कुछ स्थानों पर", "कुछ जगहों पर"], "isolated places": ["छिटपुट स्थानों पर", "अलग-अलग स्थानों पर"]},
         "sentence_guidance": "Write exactly 3 short sentences. Sentence 1: alert level, districts, scope, duration, hazard and certainty; do not put expiry here. Sentence 2: copy the supplied update-and-expiry sentence exactly. Sentence 3: the instruction.",
     },
@@ -48,7 +48,7 @@ def digits_to_ascii(text: str) -> str:
 
 
 def headline_scope_and_certainty(headline: str) -> tuple[str | None, str | None]:
-    body = re.sub(r"^\s*\(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}\)\s*", "", headline)
+    body = re.sub(r"^\s*\(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}\s*\)\s*", "", headline)
     certainty = next((phrase for phrase in ("very likely", "likely", "possible") if re.search(rf"\b{re.escape(phrase)}\b", body, re.I)), None)
     scope = next((phrase for phrase in ("at a few places", "at isolated places", "at a few isolated places") if phrase in body.casefold()), None)
     return certainty, scope

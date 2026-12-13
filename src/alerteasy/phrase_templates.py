@@ -50,6 +50,8 @@ def expiry_phrase(fact: FactSheet, lang: str) -> str:
 
 def phrase_templates(fact: FactSheet, lang: str) -> dict[str, str]:
     certainty_key, scope_key = headline_scope_and_certainty(fact.fields.get("headline", ""))
+    if certainty_key is None and fact.certainty.casefold() in {"possible", "likely"}:
+        certainty_key = fact.certainty.casefold()
     certainty_options = LANGUAGE_CATALOG[lang]["certainty"].get(certainty_key or "", [])
     scope_category = "few places" if scope_key and "few" in scope_key else "isolated places"
     scope_options = LANGUAGE_CATALOG[lang]["scope"].get(scope_category, []) if scope_key else []
@@ -77,17 +79,27 @@ def phrase_templates(fact: FactSheet, lang: str) -> dict[str, str]:
             "Cyclone": "चक्रवात आने की",
             "Avalanche": "हिमस्खलन होने की",
             "Thunder shower": "गरज के साथ बारिश होने की",
+            "Thunderstorm with Lightning": "बिजली के साथ गरज-तूफान होने की",
             "Moderate Rain": "मध्यम बारिश होने की",
         }
         hazard_clause = f"{hazard_forms.get(fact.hazard, fact.hazard)} {certainty_options[0]}" if certainty_options else fact.hazard
     else:
-        hazard_clause = f"{fact.hazard.casefold()} is {certainty_options[0]}" if certainty_options else fact.hazard
+        if certainty_options:
+            certainty = certainty_options[0]
+            if certainty == "may":
+                hazard_clause = f"{fact.hazard.casefold()} may"
+            elif certainty == "possible":
+                hazard_clause = f"{fact.hazard.casefold()} is possible"
+            else:
+                hazard_clause = f"{fact.hazard.casefold()} is {certainty}"
+        else:
+            hazard_clause = fact.hazard
     if lang == "hi" and update and expiry:
         sentence2 = f"{update} और यह {expiry} मान्य है।"
     elif lang == "en" and update:
-        sentence2 = update + "."
+        sentence2 = update.rstrip(".!?।") + "."
     else:
-        sentence2 = update + ("।" if lang == "hi" and update else "")
+        sentence2 = update.rstrip(".!?।") + ("।" if lang == "hi" and update else "")
     return {
         "certainty": certainty_options[0] if certainty_options else "",
         "scope": scope_options[0] if scope_options else "",

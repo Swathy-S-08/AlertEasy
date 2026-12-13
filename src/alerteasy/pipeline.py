@@ -83,7 +83,8 @@ def _validated_evidence_ids(query: str, search_with_ids_fn: Callable[[str, int],
 
 
 def _clean_headline(headline: str) -> str:
-    return re.sub(r"^\s*\(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}\)\s*", "", headline)
+    # Some CAP headlines contain whitespace before the closing parenthesis.
+    return re.sub(r"^\s*\(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}\s*\)\s*", "", headline)
 
 
 def _expiry_ist(fact: FactSheet, lang: str = "en") -> str:
@@ -124,7 +125,9 @@ def _must_keep(fact: FactSheet, lang: str) -> dict[str, Any]:
         "required_scope_wording": templates["scope"] or None,
         "message_type_and_wording": templates["sentence2"] or fact.fields.get("msgType"),
         "districts_from_english_headline": [{"english": name, "approved": [name, DISTRICTS.get(name, {}).get(lang, name)]} for name in fact.districts],
-        "quantity_phrases_to_copy_verbatim": [term for term in _number_terms(fact) if not re.search(r"(?i)\d+\s*(?:hours?|hrs?|minutes?)", term)],
+        "quantity_phrases_to_copy_verbatim": [term for term in _number_terms(fact)
+                                               if not re.search(r"(?i)\d+\s*(?:hours?|hrs?|minutes?)", term)
+                                               and not any(term.casefold() in phrase.casefold() for phrase in _exact_source_phrases(fact))],
         "exact_source_phrases_to_preserve_verbatim": _exact_source_phrases(fact),
         "issuer_name_to_keep_at_message_end": issuer or None,
         "duration": [templates["duration"]] if templates["duration"] else [],
@@ -145,9 +148,11 @@ def _relevant_glossary_lines(fact: FactSheet, glossary: list[str], lang: str) ->
                 continue
             if line.strip() and any(key in line.casefold() for key in keys) and line not in selected:
                 selected.append(line.strip())
-    watch = phrase_templates(fact, lang)["watch_level"]
-    watch_line = f"Watch | Hindi: {watch}" if lang == "hi" else f"Watch | {LANGUAGES[lang]}: {watch}"
-    return selected[:9] + [watch_line] if selected else [watch_line]
+    templates = phrase_templates(fact, lang)
+    source_level = fact.alert_level or "Watch"
+    translated_level = templates["watch_level"] if source_level == "Watch" else templates["alert_level"]
+    level_line = f"{source_level} | Hindi: {translated_level}" if lang == "hi" else f"{source_level} | {LANGUAGES[lang]}: {translated_level}"
+    return selected[:9] + [level_line] if selected else [level_line]
 
 
 def _language_prompt(fact: FactSheet, glossary: list[str], lang: str, previous_error: str = "") -> str:
@@ -155,20 +160,23 @@ def _language_prompt(fact: FactSheet, glossary: list[str], lang: str, previous_e
     keep = _must_keep(fact, lang)
     templates = phrase_templates(fact, lang)
     grammar = LANGUAGE_CATALOG[lang]["sentence_guidance"]
-    language_order = f"Use this order: '{templates['watch_level']}: [districts] के {templates['scope']} [duration] {templates['hazard_clause']}.'" if lang == "hi" else "Use natural English order with the exact level, hazard clause, scope, places and duration."
     maximum = 50 if lang == "hi" else 45
-    districts = [DISTRICTS.get(name, {}).get(lang, name) for name in fact.districts]
-    quantities = [term for term in _number_terms(fact) if not re.search(r"(?i)\d+\s*(?:hours?|hrs?|minutes?)", term)]
+    districts = [{"source": name, "approved": list(dict.fromkeys([DISTRICTS.get(name, {}).get(lang, name), name]))} for name in fact.districts]
     instructions = [_instruction_for_language(instruction, lang) for instruction in fact.instructions]
     exact = _exact_source_phrases(fact)
+    quantities = [term for term in _number_terms(fact)
+                  if not re.search(r"(?i)\d+\s*(?:hours?|hrs?|minutes?)", term)
+                  and not any(term.casefold() in phrase.casefold() for phrase in exact)]
     source_conflicts = [flag for flag in fact.flags if flag.startswith("Conflict:")]
     level = templates["watch_level"] if fact.alert_level == "Watch" else templates["alert_level"]
-    return f"""Write a natural, simple {LANGUAGES[lang]} alert in exactly 3 short, complete sentences, preferably under {maximum} words. Return only the alert text.
+    return f"""Write a natural, simple {LANGUAGES[lang]} alert in exactly 3 complete sentences. Return only the alert text.
 {grammar}
-Literal code-filled phrases (copy exactly): hazard/certainty={templates['hazard_clause']}; scope={templates['scope']}; duration={templates['duration']}; expiry={templates['expiry']}; update={templates['update']}; sentence 2={templates['sentence2']}.
-Sentence 1 facts: {level}; {templates['hazard_clause']}; {templates['scope']}; districts {', '.join(districts)}; duration {templates['duration']}. English also puts expiry here. Hindi must keep expiry out of sentence 1. {language_order}
-Sentence 2: copy the supplied sentence 2 exactly. Sentence 3: include every official instruction exactly: {json.dumps(instructions, ensure_ascii=False)}.
-Other required quantities: {json.dumps(quantities, ensure_ascii=False)}. Exact source phrases: {json.dumps(exact, ensure_ascii=False)}. Source conflicts to preserve and flag: {json.dumps(source_conflicts, ensure_ascii=False)}. Never add facts or advice. Use glossary spellings: {chr(10).join(_relevant_glossary_lines(fact, glossary, lang))}.
+Word count is a warning only ({maximum} words); accuracy takes priority, so exceed it when needed to keep every fact and instruction.
+Code-filled phrases (copy verbatim): hazard/certainty={templates['hazard_clause']}; certainty={templates['certainty']}; scope={templates['scope']}; duration={templates['duration']}; expiry={templates['expiry']}; update={templates['update']}; sentence 2={templates['sentence2']}.
+Sentence 1 must preserve alert level {level}, hazard/certainty phrase, scope phrase, EVERY district from this list {json.dumps(districts, ensure_ascii=False)}, the exact duration phrase {templates['duration']}, every required quantity {json.dumps(quantities, ensure_ascii=False)}, and EVERY exact-source phrase {json.dumps(exact, ensure_ascii=False)}. Use the complete hazard/certainty phrase exactly once; do not add another "is" or repeat the certainty word. Copy quantities and exact-source phrases character-for-character; NEVER omit or translate them. English expiry belongs in sentence 1; Hindi expiry does NOT belong in sentence 1. If issuer is listed, place it at the very end of sentence 1.
+Sentence 2 must copy this exact code-filled sentence: {templates['sentence2']}
+Sentence 3 must contain every official instruction below, preserving every action and qualifier. Do not summarize, weaken, merge away or omit any action. Join the full translated clauses with a natural conjunction: {json.dumps(instructions, ensure_ascii=False)}.
+Keep both values for unresolved conflicts; never choose one. Conflict flags: {json.dumps(source_conflicts, ensure_ascii=False)}. Never add facts or advice. Use these relevant approved glossary terms: {chr(10).join(_relevant_glossary_lines(fact, glossary, lang))}.
 {strict_retry}"""
 
 

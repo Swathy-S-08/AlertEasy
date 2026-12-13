@@ -30,6 +30,8 @@ INSTRUCTION_TRANSLATIONS = {
 
 def _norm(text: str) -> str:
     normalized = digits_to_ascii(text).casefold()
+    normalized = re.sub(r"[‐‑‒–—−]\s*", "-", normalized)
+    normalized = re.sub(r"\s*-\s*", "-", normalized)
     return re.sub(r"[\s\u00a0\u202f\u200b]+", " ", normalized).strip()
 
 
@@ -44,8 +46,15 @@ def _has_any(message: str, terms: list[str]) -> bool:
     return any(_norm(term) in normalized for term in candidates)
 
 
+def _sentences(message: str) -> list[str]:
+    """Split sentence endings without treating dotted dates as punctuation."""
+    protected = re.sub(r"(?<=\d)\.(?=\d)", "<DATE_DOT>", message.strip())
+    parts = [part.strip() for part in re.split(r"[.!?।]+", protected) if part.strip()]
+    return [part.replace("<DATE_DOT>", ".") for part in parts]
+
+
 def _headline_body(fact: FactSheet) -> str:
-    return re.sub(r"^\s*\(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}\)\s*", "", fact.fields.get("headline", ""))
+    return re.sub(r"^\s*\(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}\s*\)\s*", "", fact.fields.get("headline", ""))
 
 
 def _expiry_parts(fact: FactSheet) -> tuple[list[str], str]:
@@ -173,8 +182,11 @@ def check_message(message: str, fact: FactSheet, lang: str, *, backtranslation: 
         if not present:
             missing.append(f"exact source phrase:{phrase}")
     issuer = "IMD-Lakshadweep Disaster Management Authority"
-    if issuer in fact.fields.get("headline", "") and not message.rstrip().endswith(issuer):
-        missing.append("issuer name must be preserved at the end")
+    if issuer in fact.fields.get("headline", ""):
+        sentence_parts = _sentences(message)
+        first_sentence = sentence_parts[0] if sentence_parts else ""
+        if not first_sentence.endswith(issuer):
+            missing.append("issuer name must be preserved at the end of sentence 1")
 
     for duration in fact.durations:
         if _duration_missing(message, duration, lang):
@@ -258,7 +270,7 @@ def check_message(message: str, fact: FactSheet, lang: str, *, backtranslation: 
     word_count = len(message.split())
     word_limit = 50 if lang == "hi" else 45
     word_warning = word_count > word_limit
-    sentences = [s.strip() for s in re.split(r"[.!?।]+", message) if s.strip()]
+    sentences = _sentences(message)
     sentence_count = len(sentences)
     sentence_style = sentence_count == 3 and ";" not in message
     if not sentence_style:

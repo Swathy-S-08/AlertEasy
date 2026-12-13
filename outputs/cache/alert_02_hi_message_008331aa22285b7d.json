@@ -1,0 +1,17 @@
+{
+  "content": "वाच, भारी बारिश होने की संभावना, छिटपुट स्थानों पर, नैनीताल, अगले 12 घंटे, 30-40 kmph, चेतावनी।  \nयह पहले जारी अलर्ट का अपडेट है और यह 13 दिसंबर को सुबह 9:22 बजे (IST) तक मान्य है।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 232,
+    "prompt_tokens": 616,
+    "total_tokens": 848,
+    "completion_time": 0.239127426,
+    "completion_tokens_details": {
+      "reasoning_tokens": 140
+    },
+    "prompt_time": 0.032907738,
+    "prompt_tokens_details": null,
+    "queue_time": 0.368345746,
+    "total_time": 0.272035164
+  },
+  "finish_reason": "stop"
+}

@@ -1,0 +1,17 @@
+{
+  "content": "चेतावनी, अल्मोड़ा और नैनीताल में कुछ स्थानों पर अगले 3 घंटे के लिए 30-40 kmph की गति से मध्यम बारिश होने की बहुत अधिक संभावना है, 12 December 11:19 PM (IST) तक।  \nयह पहले जारी अलर्ट का अपडेट है और यह 12 दिसंबर को रात 11:19 बजे (IST) तक मान्य है।  \nकृपया SDMA दिशानिर्देशों का पालन करें।",
+  "usage": {
+    "completion_tokens": 239,
+    "prompt_tokens": 659,
+    "total_tokens": 898,
+    "completion_time": 0.248290211,
+    "completion_tokens_details": {
+      "reasoning_tokens": 128
+    },
+    "prompt_time": 0.059173874,
+    "prompt_tokens_details": null,
+    "queue_time": 0.368283999,
+    "total_time": 0.307464085
+  },
+  "finish_reason": "stop"
+}

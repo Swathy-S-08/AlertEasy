@@ -1,0 +1,17 @@
+{
+  "content": "Watch, heavy rain is likely at isolated places, Nainital, the next 12 hours, 30-40 kmph, expiry 13 December 9:01 PM IST.  \nThis updates an earlier alert and it is valid until 9:01 PM IST on 13 December.  \nPlease follow SDMA guidelines.",
+  "usage": {
+    "completion_tokens": 168,
+    "prompt_tokens": 294,
+    "total_tokens": 462,
+    "completion_time": 0.174560926,
+    "completion_tokens_details": {
+      "reasoning_tokens": 92
+    },
+    "prompt_time": 0.015651378,
+    "prompt_tokens_details": null,
+    "queue_time": 0.367976946,
+    "total_time": 0.190212304
+  },
+  "finish_reason": "stop"
+}
