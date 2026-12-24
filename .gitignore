@@ -1,0 +1,11 @@
+.env
+.venv/
+venv/
+.chroma/
+.alert_easy/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.zip
+
+cookies.txt
