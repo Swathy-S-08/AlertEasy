@@ -30,6 +30,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from src.alerts import LANGUAGES, validate_draft
 from src.config import load_config
 from src.etag_cache import DEFAULT_CACHE_DIR, ETagCache, FetchError, TransportFn
+from src.fidelity import finalize_message, format_valid_until
 from src.live_ingest import (
     build_baseline_drafts_for_live,
     check_districts_present,
@@ -100,6 +101,11 @@ def _generate_drafts(
         if parsed.english_is_translation
         else ""
     )
+    contacts_line = (
+        "Must-keep emergency numbers: " + ", ".join(c.number for c in parsed.contacts)
+        if parsed.contacts
+        else ""
+    )
 
     for lang_idx, language in enumerate(LANGUAGES):
         used = db.get_daily_tokens_used(now=now)
@@ -113,6 +119,7 @@ def _generate_drafts(
             "Keep the body concise while preserving EVERY instruction, qualifier, risk level, "
             "wind speed, elevation, duration, and date unchanged.\n"
             f"{districts_line}\n"
+            f"{contacts_line}\n"
             f"{source_note}\n"
             "Keep numbers other than dates as ASCII digits (0-9). Never add new advice.\n"
             f"Source warning: {parsed.alert.warning_message}\n"
@@ -251,11 +258,22 @@ def _insert_parsed_alert(
 
     baseline = build_baseline_drafts_for_live(parsed)
     for lang_idx, language in enumerate(LANGUAGES):
-        text = drafts[lang_idx]
+        raw_text = drafts[lang_idx]
         ref_text = baseline[lang_idx]
-        reasons: List[str] = []
 
-        if parsed.no_districts_named:
+        text, additions, report = finalize_message(
+            draft_text=raw_text,
+            language=language,
+            source_instructions=parsed.source_instructions,
+            contacts=parsed.contacts,
+            expires_iso=parsed.expires_at,
+            effective_iso=parsed.effective_at,
+            headline=parsed.alert.warning_message,
+            reference_text=ref_text,
+        )
+
+        reasons: List[str] = list(report.flags)
+        if parsed.no_districts_named and "no districts named" not in reasons:
             reasons.append("no districts named")
 
         if parsed.district_list:
@@ -263,10 +281,24 @@ def _insert_parsed_alert(
             if not d_ok:
                 reasons.append(f"Missing district(s): {', '.join(missing)}")
 
-        if not validate_draft(text, ref_text, lang_idx):
+        expected_vu = format_valid_until(parsed.expires_at, language)
+        body_for_digit_check = text.replace(expected_vu, "").strip() if expected_vu else text
+        ref_for_digit_check = ref_text.replace(expected_vu, "").strip() if expected_vu else ref_text
+        if not validate_draft(body_for_digit_check, ref_for_digit_check, lang_idx) and "missing number" not in " ".join(reasons):
             reasons.append("Check language and original numbers.")
 
-        check_passed = len(reasons) == 0
+        lang_fact_sheet = fact_sheet
+        if additions:
+            lang_fact_sheet = (
+                f"{lang_fact_sheet}\ncode_added ({language}): {', '.join(additions)}"
+                if lang_fact_sheet
+                else f"code_added ({language}): {', '.join(additions)}"
+            )
+
+        conflict_reason = report.conflict_reason
+        non_conflict_reasons = [r for r in reasons if r != conflict_reason]
+        check_passed = len(non_conflict_reasons) == 0
+
         db.insert_draft(
             alert_id=alert_id,
             language=language,
@@ -275,14 +307,15 @@ def _insert_parsed_alert(
             urgency=parsed.urgency,
             expires_at=parsed.expires_at,
             check_passed=check_passed,
-            check_reason="; ".join(reasons),
+            check_reason="; ".join(non_conflict_reasons),
+            source_conflict_reason=conflict_reason,
             msg_type=parsed.msg_type,
             who="replay" if source_tag == "historical" else "poller",
             now=ref_now,
             area=area_key,
             hazard=hazard_key,
             source_tag=source_tag,
-            fact_sheet=fact_sheet,
+            fact_sheet=lang_fact_sheet,
             draft_source=draft_sources[lang_idx],
             source_headline=parsed.alert.warning_message,
             source_instruction=parsed.alert.instruction,

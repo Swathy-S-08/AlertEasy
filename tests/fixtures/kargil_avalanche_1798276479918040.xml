@@ -1,0 +1,41 @@
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+<cap:identifier>IN-1798276479918040_40</cap:identifier>
+<cap:sender>Ladakh-SDMA</cap:sender>
+<cap:sent>2026-12-26T16:56:41+05:30</cap:sent>
+<cap:status>Actual</cap:status>
+<cap:msgType>Update</cap:msgType>
+<cap:scope>Public</cap:scope>
+<cap:restriction/>
+<cap:addresses/>
+<cap:note/>
+<cap:references>DGRE-Chandigarh,IN-1798276479918040_102,2026-12-26T14:44:00+05:30</cap:references>
+<cap:incidents/>
+<cap:info>
+<cap:language>en-IN</cap:language>
+<cap:category>Met</cap:category>
+<cap:event>Avalanche</cap:event>
+<cap:urgency>Immediate</cap:urgency>
+<cap:severity>Severe</cap:severity>
+<cap:certainty>Likely</cap:certainty>
+<cap:audience>1</cap:audience>
+<cap:effective>2026-12-26T17:30:00+05:30</cap:effective>
+<cap:onset>2026-12-26T16:56:41+05:30</cap:onset>
+<cap:expires>2026-12-27T17:30:00+05:30</cap:expires>
+<cap:headline>Avalanche with high danger level is likely to occur above 2800 meters over Kargil in next 24 hours.</cap:headline>
+<cap:description>Highly unsafe conditions.</cap:description>
+<cap:instruction>Suspend all movement. Evacuate from all settlements near avalanche path.</cap:instruction>
+<cap:contact/>
+<cap:parameter>
+<cap:valueName>Polygon URL</cap:valueName>
+<cap:value>https://sachet.ndma.gov.in/cap_public_website/FetchPolygonXMLFile?identifier=1798276479918040</cap:value>
+</cap:parameter>
+<cap:area>
+<cap:areaDesc>Kargil district of Ladakh</cap:areaDesc>
+<cap:geocode>
+<cap:valueName>LGD District Code</cap:valueName>
+<cap:value>6</cap:value>
+</cap:geocode>
+<cap:altitude>2800</cap:altitude>
+</cap:area>
+</cap:info>
+</cap:alert>

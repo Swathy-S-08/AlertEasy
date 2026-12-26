@@ -71,7 +71,7 @@ def _info_block(
     event: str = "Heavy Rain",
     severity: str = "Severe",
     urgency: str = "Immediate",
-    expires: str = "2026-12-24T09:00:00+05:30",
+    expires: str = "2026-12-23T21:00:00+05:30",
     headline: str = "Heavy Rain and thunderstorm with gusty wind (30-40 kmph) is likely to occur over Nainital in next 12 hours.",
     area_desc: str = "Nainital district of Uttarakhand",
     instruction: str = "Please follow SDMA guidelines.",
@@ -226,6 +226,7 @@ def test_empty_district_list_flagged_and_never_invented(tmp_path):
         infos_xml=_info_block(
             headline="Dense fog is likely at isolated places in next 3 hours.",
             area_desc="isolated places",
+            expires="2026-12-23T12:00:00+05:30",
         ),
     )
     parsed = parse_cap_alert_bytes(xml, allowed_languages=["en", "hi", "ml"])

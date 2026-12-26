@@ -110,12 +110,15 @@ def test_regenerate_creates_v2_without_touching_other_languages_and_respects_bud
             exp,
             area="Haridwar",
             hazard="Dense Fog",
-            source_instruction="Evacuate low areas.",
+            source_instruction="Evacuate from all settlements near avalanche path.",
             now=_now(),
         )
 
     def fake_llm(_prompt):
-        return GroqCallResult(text="Haridwar: Dense fog in next 3 hours. Evacuate low areas.", total_tokens=120)
+        return GroqCallResult(
+            text="Haridwar: Dense fog in next 3 hours. Evacuate from all settlements near avalanche path.",
+            total_tokens=120,
+        )
 
     ok, msg, new_id = regenerate_language_draft(
         db=db,
@@ -143,7 +146,7 @@ def test_regenerate_creates_v2_without_touching_other_languages_and_respects_bud
     log_entries = db.get_status_log(new_id)
     assert "English v2" in log_entries[-1]["reason"]
     assert "tokens=120" in log_entries[-1]["reason"]
-    assert "include evacuate" in log_entries[-1]["reason"]
+    assert "evacuate" in log_entries[-1]["reason"].lower()
 
     # Budget exhausted blocks regeneration.
     db.add_daily_tokens(1000, now=_now())

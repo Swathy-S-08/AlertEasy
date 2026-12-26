@@ -6,7 +6,13 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from src.alerts import LANGUAGES, Alert, rewrite_alert, validate_draft
+from src.alerts import LANGUAGES, Alert, SCRIPT_PATTERNS, rewrite_alert, validate_draft
+from src.fidelity import (
+    extract_contacts,
+    extract_source_instructions,
+    finalize_message,
+    format_valid_until,
+)
 from src.live_ingest import (
     check_districts_present,
     ensure_full_districts_in_message,
@@ -264,34 +270,55 @@ def regenerate_language_draft(
     if districts:
         new_text = ensure_full_districts_in_message(new_text, districts, language=language)
 
+    source_inst = str(msg.get("source_instruction") or (alert.instruction if alert else "")).strip()
+    source_hl = str(msg.get("source_headline") or (alert.warning_message if alert else "")).strip()
+    src_instructions = extract_source_instructions(
+        instruction=source_inst,
+        description=alert.description if alert else "",
+        headline=source_hl,
+    )
+    contacts = extract_contacts(
+        headline=source_hl,
+        description=alert.description if alert else "",
+        instruction=source_inst,
+    )
+    ref_text = str(msg["text"])
+    if alert is not None:
+        ref_text = format_dates_in_words(rewrite_alert(alert)[1][lang_idx])
+
+    new_text, additions, report = finalize_message(
+        draft_text=new_text,
+        language=language,
+        source_instructions=src_instructions,
+        contacts=contacts,
+        expires_iso=str(msg.get("expires_at") or ""),
+        headline=source_hl,
+        reference_text=ref_text,
+    )
+
     # Re-run all fact and instruction checks.
-    reasons: List[str] = []
-    if "no districts named" in str(msg.get("fact_sheet") or "").lower():
+    reasons: List[str] = list(report.flags)
+    if "no districts named" in str(msg.get("fact_sheet") or "").lower() and "no districts named" not in reasons:
         reasons.append("no districts named")
     if districts:
         d_ok, missing = check_districts_present(new_text, districts)
         if not d_ok:
             reasons.append(f"Missing district(s): {', '.join(missing)}")
-
-    ref_text = str(msg["text"])
-    if alert is not None:
-        ref_text = format_dates_in_words(rewrite_alert(alert)[1][lang_idx])
-    if not validate_draft(new_text, ref_text, lang_idx):
+    expected_vu = format_valid_until(str(msg.get("expires_at") or ""), language)
+    body_for_digit_check = new_text.replace(expected_vu, "").strip() if expected_vu else new_text
+    ref_for_digit_check = ref_text.replace(expected_vu, "").strip() if expected_vu else ref_text
+    if not validate_draft(body_for_digit_check, ref_for_digit_check, lang_idx) and "missing number" not in " ".join(reasons):
         reasons.append("Check language and original numbers.")
 
-    source_inst = str(msg.get("source_instruction") or (alert.instruction if alert else "")).strip()
-    if source_inst and "evacuate" in source_inst.lower() and language == "English":
-        if "evacuate" not in new_text.lower():
-            reasons.append("Instruction missing: evacuate")
-
     check_passed = len(reasons) == 0
+    fb_with_add = combined_feedback + (f" | code_added={','.join(additions)}" if additions else "")
     new_id = db.regenerate_new_version(
         message_id=message_id,
         new_text=new_text,
         who=who.strip() or "reviewer",
         check_passed=check_passed,
         check_reason="; ".join(reasons),
-        feedback=combined_feedback,
+        feedback=fb_with_add,
         tokens_used=res.total_tokens,
         draft_source="model draft",
         now=ref_now,

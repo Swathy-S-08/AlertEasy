@@ -12,6 +12,13 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from urllib.parse import parse_qs, urlparse
 
 from src.alerts import Alert, CAP_NS, LANGUAGES, _extract_places, _format_cap_time, rewrite_alert
+from src.fidelity import (
+    ContactItem,
+    SourceInstruction,
+    extract_contacts,
+    extract_source_instructions,
+    finalize_message,
+)
 from src.queue_db import parse_timestamp
 
 GENERIC_AREA_PHRASES = {
@@ -53,6 +60,10 @@ class ParsedLiveAlert:
     no_districts_named: bool
     fact_sheet: str
     extra_flags: List[str] = field(default_factory=list)
+    effective_at: str = ""
+    contact_raw: str = ""
+    source_instructions: List[SourceInstruction] = field(default_factory=list)
+    contacts: List[ContactItem] = field(default_factory=list)
 
 
 def extract_identifier_from_link(link: str) -> str:
@@ -466,13 +477,14 @@ def parse_cap_alert_bytes(
         headline = (primary.findtext("cap:headline", "", CAP_NS) or "").strip()
         description = (primary.findtext("cap:description", "", CAP_NS) or "").strip()
         instruction = (primary.findtext("cap:instruction", "", CAP_NS) or "").strip()
+        contact_raw = (primary.findtext("cap:contact", "", CAP_NS) or "").strip()
         severity = (primary.findtext("cap:severity", "", CAP_NS) or "").strip()
         urgency = (primary.findtext("cap:urgency", "", CAP_NS) or "").strip()
         disaster_type = (primary.findtext("cap:event", "", CAP_NS) or "").strip()
         effective_raw = (primary.findtext("cap:effective", "", CAP_NS) or "").strip()
         expires_raw = (primary.findtext("cap:expires", "", CAP_NS) or "").strip()
     else:
-        area_desc = altitude = headline = description = instruction = ""
+        area_desc = altitude = headline = description = instruction = contact_raw = ""
         severity = urgency = disaster_type = effective_raw = expires_raw = ""
 
     hindi_headline = (
@@ -482,6 +494,18 @@ def parse_cap_alert_bytes(
     places = _extract_places(headline, area_desc) if primary_lang == "en" else ""
     district_list = _extract_district_list(headline, area_desc)
     no_districts_named = len(district_list) == 0
+
+    src_instructions = extract_source_instructions(
+        instruction=instruction,
+        description=description,
+        headline=headline,
+    )
+    contacts = extract_contacts(
+        headline=headline,
+        description=description,
+        instruction=instruction,
+        contact=contact_raw,
+    )
 
     fact_lines: List[str] = [
         f"Source languages: {', '.join(source_languages) if source_languages else 'unknown'}",
@@ -495,8 +519,12 @@ def parse_cap_alert_bytes(
         fact_lines.append("Location flag: no districts named")
     else:
         fact_lines.append(f"Districts ({len(district_list)}): {', '.join(district_list)}")
-    if instruction:
-        fact_lines.append(f"Instruction: {instruction}")
+    if src_instructions:
+        inst_summary = " | ".join(f"[{si.origin}] {si.text}" for si in src_instructions)
+        fact_lines.append(f"source_instructions: {inst_summary}")
+    if contacts:
+        contacts_summary = " | ".join(f"{c.number} ({c.context})" for c in contacts)
+        fact_lines.append(f"contacts: {contacts_summary}")
 
     extra_flags: List[str] = []
     if no_districts_named:
@@ -534,6 +562,10 @@ def parse_cap_alert_bytes(
         no_districts_named=no_districts_named,
         fact_sheet="\n".join(fact_lines),
         extra_flags=extra_flags,
+        effective_at=effective_raw,
+        contact_raw=contact_raw,
+        source_instructions=src_instructions,
+        contacts=contacts,
     )
 
 
@@ -563,14 +595,57 @@ def gate_alert(
     return True, ""
 
 
+def _hazard_body_without_hardcoded_instructions(alert: Alert, lang_idx: int) -> str:
+    """Build hazard summary body; for avalanche/cyclone strip hardcoded instructions so source_instructions drive them."""
+    msg = alert.warning_message or ""
+    low = msg.lower()
+    if "avalanche" in low:
+        match = re.search(
+            r"(low|medium|high)\s+danger\s+level.*?(?:above\s+)?(\d+)\s*met\w*.*?next\s+(\d+)\s+hours",
+            msg,
+            flags=re.IGNORECASE,
+        )
+        level, height, hours = match.groups() if match else ("medium", alert.altitude or "4200", "24")
+        hi_level = {"low": "कम", "medium": "मध्यम", "high": "उच्च"}[level.lower()]
+        ml_level = {"low": "കുറവ്", "medium": "മിതം", "high": "ഉയർന്നത്"}[level.lower()]
+        if lang_idx == 0:
+            desc = f" {alert.description.strip()}" if alert.description.strip() else ""
+            return f"An avalanche with {level.lower()} danger level is likely above {height} metres in the next {hours} hours.{desc}".strip()
+        if lang_idx == 1:
+            return f"अगले {hours} घंटों में {height} मीटर से ऊपर {hi_level} खतरे के स्तर वाला हिमस्खलन होने की संभावना है।"
+        return f"അടുത്ത {hours} മണിക്കൂറിൽ {height} മീറ്ററിന് മുകളിൽ {ml_level} അപകടനിലയുള്ള ഹിമപാതത്തിന് സാധ്യതയുണ്ട്."
+
+    _places, drafts = rewrite_alert(alert)
+    body = drafts[lang_idx]
+    # Remove any hardcoded SDMA/sea-avoidance suffix so finalize_message adds only this alert's source_instructions.
+    for suffix in (
+        "Please follow SDMA guidelines.",
+        "कृपया SDMA के दिशानिर्देशों का पालन करें।",
+        "ദയവായി SDMA നിർദ്ദേശങ്ങൾ പാലിക്കുക.",
+        "Avoid water sports and do not enter the sea.",
+        "जल खेलों से बचें और समुद्र में न जाएं।",
+        "ജലകായിക വിനോദങ്ങൾ ഒഴിവാക്കുക, കടലിൽ ഇറങ്ങരുത്.",
+    ):
+        body = body.replace(suffix, "").strip()
+    return body
+
+
 def build_baseline_drafts_for_live(parsed: ParsedLiveAlert) -> List[str]:
-    """Generate baseline trilingual drafts with full districts and dates written in words."""
-    _places, drafts = rewrite_alert(parsed.alert)
+    """Generate baseline trilingual drafts using ONLY this alert's source_instructions, contacts, and valid-until."""
     out: List[str] = []
-    for idx, d in enumerate(drafts):
-        lang = LANGUAGES[idx] if idx < len(LANGUAGES) else "English"
-        formatted = format_dates_in_words(d)
+    for idx, lang in enumerate(LANGUAGES):
+        body = _hazard_body_without_hardcoded_instructions(parsed.alert, idx)
+        body = format_dates_in_words(body)
         if parsed.district_list:
-            formatted = ensure_full_districts_in_message(formatted, parsed.district_list, language=lang)
-        out.append(formatted)
+            body = ensure_full_districts_in_message(body, parsed.district_list, language=lang)
+        repaired, _additions, _report = finalize_message(
+            draft_text=body,
+            language=lang,
+            source_instructions=parsed.source_instructions,
+            contacts=parsed.contacts,
+            expires_iso=parsed.expires_at,
+            effective_iso=parsed.effective_at,
+            headline=parsed.alert.warning_message,
+        )
+        out.append(repaired)
     return out

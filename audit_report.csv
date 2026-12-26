@@ -1,0 +1,289 @@
+db,id,alert_id,language,version,status,draft_source,instruction_ok,extra_instruction,contacts_ok,valid_until_ok,numbers_ok,flags,existing_flag_reason
+live_groq_test.db,1,IN-1798276480274040_40,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+live_groq_test.db,2,IN-1798276480274040_40,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+live_groq_test.db,3,IN-1798276480274040_40,മലയാളം,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+live_groq_test.db,4,IN-1798276479918040_40,English,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+live_groq_test.db,5,IN-1798276479918040_40,हिन्दी,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+live_groq_test.db,6,IN-1798276479918040_40,മലയാളം,1,superseded,model draft,False,-,True,False,True,"missing instruction: evacuate, suspend_stop_activity; missing valid-until",Check language and original numbers.
+live_groq_test.db,7,IN-1798276480274040_40,English,2,pending,model draft,True,-,True,False,True,missing valid-until,-
+live_groq_test.db,8,IN-1798276480274040_40,हिन्दी,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+live_groq_test.db,9,IN-1798276480274040_40,മലയാളം,2,pending,model draft,False,-,True,False,True,missing instruction: restrict_avoid_movement; missing valid-until,-
+live_groq_test.db,10,IN-1798276479918040_40,English,2,pending,model draft,True,-,True,False,True,missing valid-until,-
+live_groq_test.db,11,IN-1798276479918040_40,हिन्दी,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+live_groq_test.db,12,IN-1798276479918040_40,മലയാളം,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,1,IN-1797095179907009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,2,IN-1797095179907009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,3,IN-1797095179907009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,4,IN-1797090897691009_9,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,5,IN-1797090897691009_9,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,6,IN-1797090897691009_9,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,7,IN-1797089950005009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,8,IN-1797089950005009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,9,IN-1797089950005009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,10,IN-1797089252982009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,11,IN-1797089252982009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,12,IN-1797089252982009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,13,IN-1797087616979009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,14,IN-1797087616979009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,15,IN-1797087616979009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,16,IN-1797087616408009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,17,IN-1797087616408009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,18,IN-1797087616408009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,19,IN-1797082342973009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,20,IN-1797082342973009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,21,IN-1797082342973009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,22,IN-1796831248271031_31,English,1,approved,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,23,IN-1796831248271031_31,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,24,IN-1796831248271031_31,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,25,IN-1796968417908009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,26,IN-1796968417908009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,27,IN-1796968417908009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,28,IN-1797065753009040_40,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,29,IN-1797065753009040_40,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,30,IN-1797065753009040_40,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,31,IN-1798276480274040_40,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,32,IN-1798276480274040_40,हिन्दी,1,superseded,model draft,False,-,True,False,True,"missing instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,33,IN-1798276480274040_40,മലയാളം,1,superseded,model draft,False,-,True,False,True,missing instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,34,IN-1798276479918040_40,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue.db,35,IN-1798276479918040_40,हिन्दी,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,36,IN-1798276479918040_40,മലയാളം,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,37,IN-1798259754141040_40,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,Check language and original numbers.
+queue.db,38,IN-1798259754141040_40,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,39,IN-1798259754141040_40,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,40,IN-1798259754141040_40,English,2,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue.db,41,IN-1798259754141040_40,हिन्दी,2,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue.db,42,IN-1798259754141040_40,മലയാളം,2,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue.db,43,IN-1798129831078011_11,English,1,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,no districts named; Check language and original numbers.
+queue.db,44,IN-1798129831078011_11,हिन्दी,1,superseded,model draft,False,call_emergency_number,True,False,True,needs manual instruction translation; extra instruction: call_emergency_number; missing valid-until,no districts named; Check language and original numbers.
+queue.db,45,IN-1798129831078011_11,മലയാളം,1,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing instruction: follow_official_guidelines; missing valid-until,no districts named; Check language and original numbers.
+queue.db,46,IN-1798285254844036_36,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue.db,47,IN-1798285254844036_36,हिन्दी,1,superseded,model draft,True,-,True,False,True,missing valid-until,Check language and original numbers.
+queue.db,48,IN-1798285254844036_36,മലയാളം,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue.db,49,IN-1798276479918040_40,English,2,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue.db,50,IN-1798276479918040_40,हिन्दी,2,superseded,model draft,False,call_emergency_number,True,False,True,"missing instruction: evacuate, suspend_stop_activity; extra instruction: call_emergency_number; missing valid-until",Check language and original numbers.
+queue.db,51,IN-1798276479918040_40,മലയാളം,2,superseded,model draft,False,-,True,False,True,"missing instruction: evacuate, suspend_stop_activity; missing valid-until",Check language and original numbers.
+queue.db,52,IN-1798276477796011_11,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue.db,53,IN-1798276477796011_11,हिन्दी,1,superseded,model draft,False,call_emergency_number,True,False,True,missing instruction: suspend_stop_activity; extra instruction: call_emergency_number; missing valid-until,-
+queue.db,54,IN-1798276477796011_11,മലയാളം,1,superseded,model draft,False,-,True,False,True,missing instruction: suspend_stop_activity; missing valid-until,-
+queue.db,55,IN-1798276477054011_11,English,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,56,IN-1798276477054011_11,हिन्दी,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,57,IN-1798276477054011_11,മലയാളം,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,58,IN-1798276476819011_11,English,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,59,IN-1798276476819011_11,हिन्दी,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,60,IN-1798276476819011_11,മലയാളം,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,61,IN-1798290000667014_14,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,62,IN-1798290000667014_14,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,63,IN-1798290000667014_14,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,64,IN-1798270977758036_36,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,65,IN-1798270977758036_36,हिन्दी,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,66,IN-1798270977758036_36,മലയാളം,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,67,IN-1798191303778036_36,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,68,IN-1798191303778036_36,हिन्दी,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,69,IN-1798191303778036_36,മലയാളം,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,70,IN-1798190959769036_36,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,71,IN-1798190959769036_36,हिन्दी,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,72,IN-1798190959769036_36,മലയാളം,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,73,IN-1798130803134011_11,English,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,74,IN-1798130803134011_11,हिन्दी,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,75,IN-1798130803134011_11,മലയാളം,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,76,IN-1798285255269036_36,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,77,IN-1798285255269036_36,हिन्दी,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,78,IN-1798285255269036_36,മലയാളം,1,superseded,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,79,IN-1798276480274040_40,English,2,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,80,IN-1798276480274040_40,हिन्दी,2,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,81,IN-1798276480274040_40,മലയാളം,2,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,82,IN-1798269561342014_14,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,83,IN-1798269561342014_14,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,84,IN-1798269561342014_14,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,85,IN-1798269486069014_14,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,86,IN-1798269486069014_14,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,87,IN-1798269486069014_14,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,88,IN-1798270979044036_36,English,1,superseded,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,89,IN-1798270979044036_36,हिन्दी,1,superseded,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,90,IN-1798270979044036_36,മലയാളം,1,superseded,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,91,IN-1798191466753036_36,English,1,superseded,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,92,IN-1798191466753036_36,हिन्दी,1,superseded,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,93,IN-1798191466753036_36,മലയാളം,1,superseded,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,94,IN-1798276478469011_11,English,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,95,IN-1798276478469011_11,हिन्दी,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,96,IN-1798276478469011_11,മലയാളം,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,97,IN-1798276478063011_11,English,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,98,IN-1798276478063011_11,हिन्दी,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,99,IN-1798276478063011_11,മലയാളം,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,100,IN-1798269620517014_14,English,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,101,IN-1798269620517014_14,हिन्दी,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,102,IN-1798269620517014_14,മലയാളം,1,superseded,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,103,IN-1798259754141040_40,English,3,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue.db,104,IN-1798259754141040_40,हिन्दी,3,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue.db,105,IN-1798259754141040_40,മലയാളം,3,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue.db,106,IN-1798129831078011_11,English,2,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,no districts named; Check language and original numbers.
+queue.db,107,IN-1798129831078011_11,हिन्दी,2,superseded,model draft,False,call_emergency_number,True,False,True,needs manual instruction translation; extra instruction: call_emergency_number; missing valid-until,no districts named; Check language and original numbers.
+queue.db,108,IN-1798129831078011_11,മലയാളം,2,superseded,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,no districts named; Check language and original numbers.
+queue.db,109,IN-1798285254844036_36,English,2,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue.db,110,IN-1798285254844036_36,हिन्दी,2,superseded,model draft,True,-,True,False,True,missing valid-until,Check language and original numbers.
+queue.db,111,IN-1798285254844036_36,മലയാളം,2,superseded,model draft,False,-,True,False,True,missing instruction: follow_official_guidelines; missing valid-until,Check language and original numbers.
+queue.db,112,IN-1798259754141040_40,English,4,pending,template draft (not simplified),False,-,True,False,True,needs manual instruction translation; missing valid-until,-
+queue.db,113,IN-1798259754141040_40,हिन्दी,4,pending,template draft (not simplified),False,-,True,False,True,needs manual instruction translation; missing valid-until,-
+queue.db,114,IN-1798259754141040_40,മലയാളം,4,pending,template draft (not simplified),False,-,True,False,True,needs manual instruction translation; missing valid-until,-
+queue.db,115,IN-1798129831078011_11,English,3,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,116,IN-1798129831078011_11,हिन्दी,3,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,117,IN-1798129831078011_11,മലയാളം,3,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,118,IN-1798285254844036_36,English,3,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,119,IN-1798285254844036_36,हिन्दी,3,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,120,IN-1798285254844036_36,മലയാളം,3,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,121,IN-1798276479918040_40,English,3,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,122,IN-1798276479918040_40,हिन्दी,3,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,123,IN-1798276479918040_40,മലയാളം,3,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,124,IN-1798276477796011_11,English,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,125,IN-1798276477796011_11,हिन्दी,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,126,IN-1798276477796011_11,മലയാളം,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,127,IN-1798276477054011_11,English,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,128,IN-1798276477054011_11,हिन्दी,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,129,IN-1798276477054011_11,മലയാളം,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,130,IN-1798276476819011_11,English,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,131,IN-1798276476819011_11,हिन्दी,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,132,IN-1798276476819011_11,മലയാളം,2,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue.db,133,IN-1798290000667014_14,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,134,IN-1798290000667014_14,हिन्दी,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,135,IN-1798290000667014_14,മലയാളം,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,136,IN-1798270977758036_36,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,137,IN-1798270977758036_36,हिन्दी,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,138,IN-1798270977758036_36,മലയാളം,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,139,IN-1798191303778036_36,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,140,IN-1798191303778036_36,हिन्दी,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,141,IN-1798191303778036_36,മലയാളം,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,142,IN-1798190959769036_36,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,143,IN-1798190959769036_36,हिन्दी,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,144,IN-1798190959769036_36,മലയാളം,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,145,IN-1798130803134011_11,English,2,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,146,IN-1798130803134011_11,हिन्दी,2,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,147,IN-1798130803134011_11,മലയാളം,2,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue.db,148,IN-1798285255269036_36,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,149,IN-1798285255269036_36,हिन्दी,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,150,IN-1798285255269036_36,മലയാളം,2,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue.db,151,IN-1798276480274040_40,English,3,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,152,IN-1798276480274040_40,हिन्दी,3,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,153,IN-1798276480274040_40,മലയാളം,3,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,154,IN-1798269561342014_14,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,155,IN-1798269561342014_14,हिन्दी,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,156,IN-1798269561342014_14,മലയാളം,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,157,IN-1798269486069014_14,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,158,IN-1798269486069014_14,हिन्दी,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,159,IN-1798269486069014_14,മലയാളം,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue.db,160,IN-1798270979044036_36,English,2,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,161,IN-1798270979044036_36,हिन्दी,2,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,162,IN-1798270979044036_36,മലയാളം,2,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,163,IN-1798191466753036_36,English,2,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,164,IN-1798191466753036_36,हिन्दी,2,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,165,IN-1798191466753036_36,മലയാളം,2,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue.db,166,IN-1798276478469011_11,English,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,167,IN-1798276478469011_11,हिन्दी,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,168,IN-1798276478469011_11,മലയാളം,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,169,IN-1798276478063011_11,English,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,170,IN-1798276478063011_11,हिन्दी,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,171,IN-1798276478063011_11,മലയാളം,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,172,IN-1798269620517014_14,English,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,173,IN-1798269620517014_14,हिन्दी,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue.db,174,IN-1798269620517014_14,മലയാളം,2,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,1,IN-1797095179907009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,2,IN-1797095179907009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,3,IN-1797095179907009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,4,IN-1797090897691009_9,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,5,IN-1797090897691009_9,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,6,IN-1797090897691009_9,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,7,IN-1797089950005009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,8,IN-1797089950005009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,9,IN-1797089950005009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,10,IN-1797089252982009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,11,IN-1797089252982009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,12,IN-1797089252982009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,13,IN-1797087616979009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,14,IN-1797087616979009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,15,IN-1797087616979009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,16,IN-1797087616408009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,17,IN-1797087616408009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,18,IN-1797087616408009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,19,IN-1797082342973009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,20,IN-1797082342973009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,21,IN-1797082342973009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,22,IN-1796831248271031_31,English,1,approved,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,23,IN-1796831248271031_31,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,24,IN-1796831248271031_31,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,25,IN-1796968417908009_9,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,26,IN-1796968417908009_9,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,27,IN-1796968417908009_9,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,28,IN-1797065753009040_40,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,29,IN-1797065753009040_40,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,30,IN-1797065753009040_40,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,31,IN-1798276480274040_40,English,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,32,IN-1798276480274040_40,हिन्दी,1,superseded,model draft,False,-,True,False,True,"missing instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,33,IN-1798276480274040_40,മലയാളം,1,superseded,model draft,False,-,True,False,True,missing instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,34,IN-1798276479918040_40,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,-
+queue_copy.db,35,IN-1798276479918040_40,हिन्दी,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,36,IN-1798276479918040_40,മലയാളം,1,superseded,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,37,IN-1798259754141040_40,English,1,superseded,model draft,True,-,True,False,True,missing valid-until,Check language and original numbers.
+queue_copy.db,38,IN-1798259754141040_40,हिन्दी,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,39,IN-1798259754141040_40,മലയാളം,1,superseded,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,40,IN-1798259754141040_40,English,2,flagged,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue_copy.db,41,IN-1798259754141040_40,हिन्दी,2,flagged,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue_copy.db,42,IN-1798259754141040_40,മലയാളം,2,flagged,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,Check language and original numbers.
+queue_copy.db,43,IN-1798129831078011_11,English,1,flagged,model draft,False,-,True,False,True,needs manual instruction translation; missing valid-until,no districts named; Check language and original numbers.
+queue_copy.db,44,IN-1798129831078011_11,हिन्दी,1,flagged,model draft,False,call_emergency_number,True,False,True,needs manual instruction translation; extra instruction: call_emergency_number; missing valid-until,no districts named; Check language and original numbers.
+queue_copy.db,45,IN-1798129831078011_11,മലയാളം,1,flagged,model draft,False,-,True,False,True,needs manual instruction translation; missing instruction: follow_official_guidelines; missing valid-until,no districts named; Check language and original numbers.
+queue_copy.db,46,IN-1798285254844036_36,English,1,pending,model draft,True,-,True,False,True,missing valid-until,-
+queue_copy.db,47,IN-1798285254844036_36,हिन्दी,1,flagged,model draft,True,-,True,False,True,missing valid-until,Check language and original numbers.
+queue_copy.db,48,IN-1798285254844036_36,മലയാളം,1,pending,model draft,True,-,True,False,True,missing valid-until,-
+queue_copy.db,49,IN-1798276479918040_40,English,2,pending,model draft,True,-,True,False,True,missing valid-until,-
+queue_copy.db,50,IN-1798276479918040_40,हिन्दी,2,flagged,model draft,False,call_emergency_number,True,False,True,"missing instruction: evacuate, suspend_stop_activity; extra instruction: call_emergency_number; missing valid-until",Check language and original numbers.
+queue_copy.db,51,IN-1798276479918040_40,മലയാളം,2,flagged,model draft,False,-,True,False,True,"missing instruction: evacuate, suspend_stop_activity; missing valid-until",Check language and original numbers.
+queue_copy.db,52,IN-1798276477796011_11,English,1,pending,model draft,True,-,True,False,True,missing valid-until,-
+queue_copy.db,53,IN-1798276477796011_11,हिन्दी,1,pending,model draft,False,call_emergency_number,True,False,True,missing instruction: suspend_stop_activity; extra instruction: call_emergency_number; missing valid-until,-
+queue_copy.db,54,IN-1798276477796011_11,മലയാളം,1,pending,model draft,False,-,True,False,True,missing instruction: suspend_stop_activity; missing valid-until,-
+queue_copy.db,55,IN-1798276477054011_11,English,1,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,56,IN-1798276477054011_11,हिन्दी,1,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,57,IN-1798276477054011_11,മലയാളം,1,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,58,IN-1798276476819011_11,English,1,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,59,IN-1798276476819011_11,हिन्दी,1,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,60,IN-1798276476819011_11,മലയാളം,1,pending,template draft (not simplified),False,restrict_avoid_movement,True,False,True,missing instruction: suspend_stop_activity; extra instruction: restrict_avoid_movement; missing valid-until,-
+queue_copy.db,61,IN-1798290000667014_14,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,62,IN-1798290000667014_14,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,63,IN-1798290000667014_14,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,64,IN-1798270977758036_36,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,65,IN-1798270977758036_36,हिन्दी,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,66,IN-1798270977758036_36,മലയാളം,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,67,IN-1798191303778036_36,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,68,IN-1798191303778036_36,हिन्दी,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,69,IN-1798191303778036_36,മലയാളം,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,70,IN-1798190959769036_36,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,71,IN-1798190959769036_36,हिन्दी,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,72,IN-1798190959769036_36,മലയാളം,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,73,IN-1798130803134011_11,English,1,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue_copy.db,74,IN-1798130803134011_11,हिन्दी,1,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue_copy.db,75,IN-1798130803134011_11,മലയാളം,1,flagged,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; missing instruction: follow_official_guidelines; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",no districts named
+queue_copy.db,76,IN-1798285255269036_36,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,77,IN-1798285255269036_36,हिन्दी,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,78,IN-1798285255269036_36,മലയാളം,1,flagged,template draft (not simplified),False,-,True,False,True,"missing instruction: call_emergency_number, follow_official_guidelines; missing valid-until",Check language and original numbers.
+queue_copy.db,79,IN-1798276480274040_40,English,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,80,IN-1798276480274040_40,हिन्दी,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,81,IN-1798276480274040_40,മലയാളം,2,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,82,IN-1798269561342014_14,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,83,IN-1798269561342014_14,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,84,IN-1798269561342014_14,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,85,IN-1798269486069014_14,English,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,86,IN-1798269486069014_14,हिन्दी,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,87,IN-1798269486069014_14,മലയാളം,1,pending,template draft (not simplified),True,-,True,False,True,missing valid-until,-
+queue_copy.db,88,IN-1798270979044036_36,English,1,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue_copy.db,89,IN-1798270979044036_36,हिन्दी,1,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue_copy.db,90,IN-1798270979044036_36,മലയാളം,1,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue_copy.db,91,IN-1798191466753036_36,English,1,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue_copy.db,92,IN-1798191466753036_36,हिन्दी,1,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue_copy.db,93,IN-1798191466753036_36,മലയാളം,1,pending,template draft (not simplified),False,-,False,False,False,missing instruction: call_emergency_number; missing contact: 112; missing valid-until,-
+queue_copy.db,94,IN-1798276478469011_11,English,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,95,IN-1798276478469011_11,हिन्दी,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,96,IN-1798276478469011_11,മലയാളം,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,97,IN-1798276478063011_11,English,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,98,IN-1798276478063011_11,हिन्दी,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,99,IN-1798276478063011_11,മലയാളം,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,100,IN-1798269620517014_14,English,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,101,IN-1798269620517014_14,हिन्दी,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-
+queue_copy.db,102,IN-1798269620517014_14,മലയാളം,1,pending,template draft (not simplified),False,"evacuate,restrict_avoid_movement",True,False,True,"needs manual instruction translation; extra instruction: evacuate, restrict_avoid_movement; missing valid-until",-

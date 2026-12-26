@@ -1,0 +1,125 @@
+{
+  "_comment": "All keyword lists, translations, and date/time templates are unverified until confirmed by native speakers.",
+  "categories": {
+    "evacuate": {
+      "verified": false,
+      "English": ["evacuate", "move to safer", "vacate", "leave unprotected"],
+      "हिन्दी": ["खाली करें", "निकासी", "सुरक्षित स्थान पर जाएं", "छोड़ दें"],
+      "മലയാളം": ["ഒഴിപ്പിക്കുക", "ഒഴിഞ്ഞുമാറുക", "സുരക്ഷിത സ്ഥാനത്തേക്ക്", "മാറിത്താമസിക്കുക"]
+    },
+    "restrict_avoid_movement": {
+      "verified": false,
+      "English": ["restrict movement", "safer routes", "avoid unnecessary travel", "limit travel"],
+      "हिन्दी": ["सुरक्षित रास्तों", "केवल सावधानी से चुने गए", "आवाजाही सीमित", "अनावश्यक यात्रा से बचें"],
+      "മലയാളം": ["സുരക്ഷിത വഴികൾ മാത്രം", "സുരക്ഷിതമായ മാർഗ്ഗങ്ങൾ മാത്രം", "യാത്ര നിയന്ത്രിക്കുക", "യാത്ര ഒഴിവാക്കുക"]
+    },
+    "suspend_stop_activity": {
+      "verified": false,
+      "English": ["suspend all movement", "suspend movement", "stop all", "halt movement", "cease"],
+      "हिन्दी": ["सभी गतिविधियाँ रोकें", "सभी आवाजाही बंद", "आवाजाही पूरी तरह रोकें", "रोक लगाएं"],
+      "മലയാളം": ["എല്ലാ നീക്കങ്ങളും നിർത്തിവയ്ക്കുക", "യാത്ര പൂർണ്ണമായി നിർത്തുക", "പ്രവർത്തനങ്ങൾ നിർത്തിവയ്ക്കുക"]
+    },
+    "stay_indoors": {
+      "verified": false,
+      "English": ["stay indoors", "remain indoors", "stay inside", "do not step out", "keep indoors"],
+      "हिन्दी": ["घर के अंदर रहें", "अंदर ही रहें", "बाहर न निकलें"],
+      "മലയാളം": ["വീടിനുള്ളിൽ തന്നെ തുടരുക", "അകത്ത് തന്നെ ഇരിക്കുക", "പുറത്തിറങ്ങരുത്"]
+    },
+    "avoid_sea_water": {
+      "verified": false,
+      "English": ["avoid water sports", "do not venture into the sea", "do not enter the sea", "stay away from sea"],
+      "हिन्दी": ["जल खेलों से बचें", "समुद्र में न जाएं", "समुद्र से दूर रहें"],
+      "മലയാളം": ["ജലകായിക വിനോദങ്ങൾ ഒഴിവാക്കുക", "കടലിൽ ഇറങ്ങരുത്", "കടലിൽ പോകരുത്"]
+    },
+    "call_emergency_number": {
+      "verified": false,
+      "English": ["emergency call", "call 112", "call 1070", "call 1077", "call 1078", "helpline"],
+      "हिन्दी": ["आपातकाल", "कॉल करें", "हेल्पलाइन", "112 पर कॉल"],
+      "മലയാളം": ["അടിയന്തര", "വിളിക്കുക", "ഹെൽപ്പ്‌ലൈൻ", "112-ൽ വിളിക്കുക"]
+    },
+    "follow_official_guidelines": {
+      "verified": false,
+      "English": ["follow sdma guidelines", "follow guidelines", "follow ndma", "follow official"],
+      "हिन्दी": ["sdma के दिशानिर्देशों का पालन", "दिशानिर्देशों का पालन", "निर्देशों का पालन"],
+      "മലയാളം": ["sdma നിർദ്ദേശങ്ങൾ പാലിക്കുക", "നിർദ്ദേശങ്ങൾ പാലിക്കുക", "മാർഗ്ഗനിർദ്ദേശങ്ങൾ പാലിക്കുക"]
+    }
+  },
+  "known_instructions": {
+    "please follow sdma guidelines.": {
+      "category": "follow_official_guidelines",
+      "verified": false,
+      "translations": {
+        "English": "Please follow SDMA guidelines.",
+        "हिन्दी": "कृपया SDMA के दिशानिर्देशों का पालन करें।",
+        "മലയാളം": "ദയവായി SDMA നിർദ്ദേശങ്ങൾ പാലിക്കുക."
+      }
+    },
+    "restrict movement to only carefully selected safer routes with extreme care.": {
+      "category": "restrict_avoid_movement",
+      "verified": false,
+      "translations": {
+        "English": "Restrict movement to only carefully selected safer routes with extreme care.",
+        "हिन्दी": "केवल सावधानी से चुने गए सुरक्षित रास्तों से ही अत्यंत सावधानी के साथ जाएं।",
+        "മലയാളം": "അതീവ ജാഗ്രതയോടെ തിരഞ്ഞെടുത്ത സുരക്ഷിത വഴികൾ മാത്രം ഉപയോഗിക്കുക."
+      }
+    },
+    "evacuate from unprotected settlements near the avalanche path.": {
+      "category": "evacuate",
+      "verified": false,
+      "translations": {
+        "English": "Evacuate from unprotected settlements near the avalanche path.",
+        "हिन्दी": "हिमस्खलन मार्ग के पास असुरक्षित बस्तियों को खाली करें।",
+        "മലയാളം": "ഹിമപാത പാതയ്ക്ക് സമീപമുള്ള സുരക്ഷിതമല്ലാത്ത വാസസ്ഥലങ്ങളിൽ നിന്ന് ഒഴിപ്പിക്കുക."
+      }
+    },
+    "suspend all movement.": {
+      "category": "suspend_stop_activity",
+      "verified": false,
+      "translations": {
+        "English": "Suspend all movement.",
+        "हिन्दी": "सभी आवाजाही पूरी तरह रोकें।",
+        "മലയാളം": "എല്ലാ നീക്കങ്ങളും നിർത്തിവയ്ക്കുക."
+      }
+    },
+    "evacuate from all settlements near avalanche path.": {
+      "category": "evacuate",
+      "verified": false,
+      "translations": {
+        "English": "Evacuate from all settlements near avalanche path.",
+        "हिन्दी": "हिमस्खलन मार्ग के पास सभी बस्तियों को खाली करें।",
+        "മലയാളം": "ഹിമപാത പാതയ്ക്ക് സമീപമുള്ള എല്ലാ വാസസ്ഥലങ്ങളിൽ നിന്നും ഒഴിപ്പിക്കുക."
+      }
+    },
+    "avoid water sports activities and do not venture into the sea.": {
+      "category": "avoid_sea_water",
+      "verified": false,
+      "translations": {
+        "English": "Avoid water sports activities and do not venture into the sea.",
+        "हिन्दी": "जल खेलों से बचें और समुद्र में न जाएं।",
+        "മലയാളം": "ജലകായിക വിനോദങ്ങൾ ഒഴിവാക്കുക, കടലിൽ ഇറങ്ങരുത്."
+      }
+    },
+    "if any emergency call 112.": {
+      "category": "call_emergency_number",
+      "verified": false,
+      "translations": {
+        "English": "If any emergency call 112.",
+        "हिन्दी": "किसी भी आपातकाल में 112 पर कॉल करें।",
+        "മലയാളം": "അടിയന്തര സാഹചര്യത്തിൽ 112-ൽ വിളിക്കുക."
+      }
+    }
+  },
+  "valid_until": {
+    "verified": false,
+    "months": {
+      "English": ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "हिन्दी": ["", "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+      "മലയാളം": ["", "ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്ടോബർ", "നവംബർ", "ഡിസംബർ"]
+    },
+    "templates": {
+      "English": "Valid until {time_str} IST on {day} {month}",
+      "हिन्दी": "{day} {month} को {time_str} IST तक मान्य",
+      "മലയാളം": "{day} {month} {time_str} IST വരെ പ്രാബല്യത്തിൽ"
+    }
+  }
+}
