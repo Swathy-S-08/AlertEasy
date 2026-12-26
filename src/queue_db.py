@@ -167,6 +167,7 @@ class QueueDB:
                     hazard TEXT NOT NULL DEFAULT '',
                     source_tag TEXT NOT NULL DEFAULT 'live',
                     fact_sheet TEXT NOT NULL DEFAULT '',
+                    draft_source TEXT NOT NULL DEFAULT 'template draft (not simplified)',
                     UNIQUE(alert_id, language, version)
                 );
 
@@ -200,6 +201,7 @@ class QueueDB:
                 ("hazard", "TEXT NOT NULL DEFAULT ''"),
                 ("source_tag", "TEXT NOT NULL DEFAULT 'live'"),
                 ("fact_sheet", "TEXT NOT NULL DEFAULT ''"),
+                ("draft_source", "TEXT NOT NULL DEFAULT 'template draft (not simplified)'"),
             ):
                 if col_name not in existing_cols:
                     conn.execute(f"ALTER TABLE messages ADD COLUMN {col_name} {col_def}")
@@ -439,6 +441,7 @@ class QueueDB:
         hazard: str = "",
         source_tag: str = "live",
         fact_sheet: str = "",
+        draft_source: str = "template draft (not simplified)",
     ) -> int:
         """Insert a new draft as pending (or flagged if checks failed or source conflict exists)."""
         timestamp = _to_iso(now or _utc_now())
@@ -463,9 +466,9 @@ class QueueDB:
                     alert_id, language, version, text, status,
                     flag_source, flag_reason, severity, urgency,
                     expires_at, reviewer, created_at, updated_at, msg_type,
-                    area, hazard, source_tag, fact_sheet
+                    area, hazard, source_tag, fact_sheet, draft_source
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     alert_id,
@@ -485,6 +488,7 @@ class QueueDB:
                     hazard,
                     source_tag,
                     fact_sheet,
+                    draft_source,
                 ),
             )
             message_id = int(cursor.lastrowid)
@@ -722,7 +726,7 @@ class QueueDB:
             conn.execute(
                 """
                 UPDATE messages
-                SET version = ?, text = ?, status = ?, flag_source = ?, flag_reason = ?, updated_at = ?
+                SET version = ?, text = ?, status = ?, flag_source = ?, flag_reason = ?, draft_source = 'model draft', updated_at = ?
                 WHERE id = ?
                 """,
                 (next_ver, new_text, new_status, new_flag_source, new_flag_reason, timestamp, message_id),

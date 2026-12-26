@@ -21,7 +21,8 @@ import argparse
 import signal
 import sys
 import time
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -32,9 +33,14 @@ from src.etag_cache import DEFAULT_CACHE_DIR, ETagCache, FetchError, TransportFn
 from src.live_ingest import (
     build_baseline_drafts_for_live,
     check_districts_present,
+    classify_headline_region,
     ensure_full_districts_in_message,
+    format_dates_in_words,
     gate_alert,
-    matches_headline_filter,
+    get_id_age_hours,
+    matches_hazard_filter,
+    matches_issuer_suffix,
+    matches_xml_region,
     parse_cap_alert_bytes,
     parse_rss_items,
 )
@@ -53,6 +59,8 @@ class PollSummary:
     paused: bool = False
     pause_reason: str = ""
     from_cache: bool = False
+    reason_counts: Dict[str, int] = field(default_factory=dict)
+    explain_lines: List[str] = field(default_factory=list)
 
 
 class _BudgetExhausted(RuntimeError):
@@ -71,14 +79,15 @@ def _generate_drafts(
     use_groq: bool,
     llm_fn: Optional[GenerateFn],
     now: datetime,
-) -> Tuple[List[str], bool, str]:
-    """Return `(drafts_for_3_languages, paused, pause_reason)`."""
+) -> Tuple[List[str], List[str], bool, str]:
+    """Return `(drafts_for_3_languages, draft_sources, paused, pause_reason)`."""
     baseline = build_baseline_drafts_for_live(parsed)
     if not use_groq:
-        return baseline, False, ""
+        return baseline, ["template draft (not simplified)"] * len(LANGUAGES), False, ""
 
     ask = llm_fn or ask_groq_with_usage
     drafts: List[str] = []
+    draft_sources: List[str] = []
     districts_line = (
         f"Include EVERY single district name verbatim (no truncation): {', '.join(parsed.district_list)}"
         if parsed.district_list
@@ -94,15 +103,17 @@ def _generate_drafts(
     for lang_idx, language in enumerate(LANGUAGES):
         used = db.get_daily_tokens_used(now=now)
         if used >= daily_token_budget:
-            return drafts, True, f"Daily token budget reached ({used}/{daily_token_budget})"
+            return drafts, draft_sources, True, f"Daily token budget reached ({used}/{daily_token_budget})"
 
         prompt = (
             f"Rewrite this official disaster alert as a short, simple public message in {language}.\n"
+            "Write the entire message in that language (do NOT add English labels like 'Areas:' in Hindi or Malayalam).\n"
+            "Write all dates in words (e.g., '11 December 2026'), never as numeric DD.MM.YYYY.\n"
             "Keep the body concise while preserving EVERY instruction, qualifier, risk level, "
             "wind speed, elevation, duration, and date unchanged.\n"
             f"{districts_line}\n"
             f"{source_note}\n"
-            "Keep all numbers as ASCII digits (0-9). Never add new advice.\n"
+            "Keep numbers other than dates as ASCII digits (0-9). Never add new advice.\n"
             f"Source warning: {parsed.alert.warning_message}\n"
             f"Source instruction: {parsed.alert.instruction}\n"
             f"Fact sheet:\n{parsed.fact_sheet}"
@@ -110,20 +121,24 @@ def _generate_drafts(
         try:
             text, tokens = ask(prompt)
         except DailyLimitError as exc:
-            return drafts, True, str(exc)
+            return drafts, draft_sources, True, str(exc)
 
         total_used = db.add_daily_tokens(tokens, now=now)
         text = text.strip()
         if not text:
             text = baseline[lang_idx]
-        elif parsed.district_list:
-            text = ensure_full_districts_in_message(text, parsed.district_list)
+            draft_sources.append("template draft (not simplified)")
+        else:
+            text = format_dates_in_words(text)
+            if parsed.district_list:
+                text = ensure_full_districts_in_message(text, parsed.district_list, language=language)
+            draft_sources.append("model draft")
         drafts.append(text)
 
         if total_used >= daily_token_budget:
-            return drafts, True, f"Daily token budget reached ({total_used}/{daily_token_budget})"
+            return drafts, draft_sources, True, f"Daily token budget reached ({total_used}/{daily_token_budget})"
 
-    return drafts, False, ""
+    return drafts, draft_sources, False, ""
 
 
 def ingest_xml_bytes(
@@ -132,6 +147,9 @@ def ingest_xml_bytes(
     db: QueueDB,
     source_file: str,
     allowed_languages: Sequence[str],
+    regions: Sequence[str] = (),
+    region_districts: Optional[Dict[str, Sequence[str]]] = None,
+    check_xml_region: bool = False,
     source_tag: str = "live",
     ignore_expiry: bool = False,
     daily_token_budget: int = 100000,
@@ -144,12 +162,18 @@ def ingest_xml_bytes(
     Returns `(outcome_status, superseded_count, paused, pause_reason)`.
     """
     ref_now = now or _utc_now()
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=timezone.utc)
     parsed = parse_cap_alert_bytes(
         xml_bytes,
         source_file=source_file,
         allowed_languages=allowed_languages,
     )
     alert_id = parsed.alert.identifier or source_file
+
+    if check_xml_region and not matches_xml_region(parsed, regions, region_districts):
+        db.mark_alert_seen(alert_id, "region_no_match", now=ref_now)
+        return "region_no_match", 0, False, ""
 
     allowed, skip_reason = gate_alert(
         parsed,
@@ -161,7 +185,7 @@ def ingest_xml_bytes(
         db.mark_alert_seen(alert_id, skip_reason, now=ref_now)
         return skip_reason, 0, False, ""
 
-    drafts, paused, pause_reason = _generate_drafts(
+    drafts, draft_sources, paused, pause_reason = _generate_drafts(
         parsed,
         db=db,
         daily_token_budget=daily_token_budget,
@@ -229,6 +253,7 @@ def ingest_xml_bytes(
             hazard=hazard_key,
             source_tag=source_tag,
             fact_sheet=parsed.fact_sheet,
+            draft_source=draft_sources[lang_idx],
         )
 
     db.mark_alert_seen(alert_id, "ingested", now=ref_now)
@@ -241,6 +266,18 @@ def ingest_xml_bytes(
     return "ingested", superseded, paused, pause_reason
 
 
+def _map_gate_reason(outcome: str) -> str:
+    if outcome == "ingested":
+        return "queued"
+    if outcome == "skipped_expired":
+        return "expired"
+    if outcome.startswith("skipped_language"):
+        return "language_not_allowed"
+    if outcome.startswith("skipped_status"):
+        return "status_not_actual"
+    return outcome
+
+
 def poll_once(
     *,
     db: QueueDB,
@@ -250,17 +287,40 @@ def poll_once(
     regions: Sequence[str],
     hazard_keywords: Sequence[str],
     allowed_languages: Sequence[str],
+    region_districts: Optional[Dict[str, Sequence[str]]] = None,
+    region_suffixes: Optional[Dict[str, str]] = None,
     max_per_poll: int = 5,
+    max_ambiguous_per_poll: int = 10,
+    max_alert_age_hours: float = 48.0,
     daily_token_budget: int = 100000,
     timeout: int = 20,
     use_groq: bool = True,
+    explain: bool = False,
     transport: Optional[TransportFn] = None,
     llm_fn: Optional[GenerateFn] = None,
     now: Optional[datetime] = None,
 ) -> PollSummary:
     """Execute one RSS poll cycle using ETag caching, filtering, gating, and budget guards."""
     ref_now = now or _utc_now()
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=timezone.utc)
+    local_now = ref_now.astimezone()
+    print(
+        f"[poller] Current time: {ref_now.isoformat(timespec='seconds')} "
+        f"(local: {local_now.isoformat(timespec='seconds')})"
+    )
+
     summary = PollSummary()
+    counts: Counter[str] = Counter()
+
+    def record(ident: str, decision: str, reason: str, title: str, age_hours: Optional[float] = None) -> None:
+        counts[reason] += 1
+        snippet = " ".join((title or "").split())[:85]
+        age_str = f"age={age_hours:.1f}h" if age_hours is not None else "age=n/a"
+        line = f"[explain] {ident or '-'} | {decision} | {reason} | {age_str} | {snippet}"
+        summary.explain_lines.append(line)
+        if explain:
+            print(line)
 
     # Check budget before starting a live LLM poll.
     if use_groq and db.get_daily_tokens_used(now=ref_now) >= daily_token_budget:
@@ -284,7 +344,7 @@ def poll_once(
         transport=transport,
     )
     summary.from_cache = rss_result.from_cache
-    if rss_result.from_cache:
+    if rss_result.from_cache and not explain:
         db.update_poller_state(
             status="live",
             pause_reason="",
@@ -297,24 +357,58 @@ def poll_once(
 
     items = parse_rss_items(rss_result.body)
     processed_this_poll = 0
+    ambiguous_downloads = 0
 
     for item in items:
+        age_hours = get_id_age_hours(item.identifier, ref_now) if item.identifier else None
+
         if not item.identifier:
             summary.skipped_count += 1
+            record("-", "skip", "missing_identifier", item.title, age_hours)
             continue
 
         if db.is_alert_seen(item.identifier):
             summary.skipped_count += 1
+            record(item.identifier, "skip", "seen", item.title, age_hours)
             continue
 
-        # Filter headline by region and hazard BEFORE downloading any XML.
-        if not matches_headline_filter(item.title, regions, hazard_keywords):
-            db.mark_alert_seen(item.identifier, "skipped_filter", now=ref_now)
+        # 5b: Skip items whose ID suffix does not match any configured region BEFORE downloading.
+        if not matches_issuer_suffix(item.identifier, regions, region_suffixes):
             summary.skipped_count += 1
+            record(item.identifier, "skip", "suffix_no_match", item.title, age_hours)
             continue
+
+        # 5d: Skip items older than max_alert_age_hours before downloading.
+        if max_alert_age_hours > 0 and age_hours is not None and age_hours > max_alert_age_hours:
+            db.mark_alert_seen(item.identifier, "expired", now=ref_now)
+            summary.skipped_count += 1
+            record(item.identifier, "skip", "expired", item.title, age_hours)
+            continue
+
+        if not matches_hazard_filter(item.title, hazard_keywords):
+            db.mark_alert_seen(item.identifier, "hazard_no_match", now=ref_now)
+            summary.skipped_count += 1
+            record(item.identifier, "skip", "hazard_no_match", item.title, age_hours)
+            continue
+
+        region_class = classify_headline_region(item.title, regions, region_districts)
+        if region_class == "no_match":
+            db.mark_alert_seen(item.identifier, "region_no_match", now=ref_now)
+            summary.skipped_count += 1
+            record(item.identifier, "skip", "region_no_match", item.title, age_hours)
+            continue
+
+        if region_class == "ambiguous":
+            if ambiguous_downloads >= max_ambiguous_per_poll:
+                summary.skipped_count += 1
+                record(item.identifier, "skip", "over_max_per_poll", item.title, age_hours)
+                continue
+            ambiguous_downloads += 1
 
         if processed_this_poll >= max_per_poll:
-            break
+            summary.skipped_count += 1
+            record(item.identifier, "skip", "over_max_per_poll", item.title, age_hours)
+            continue
 
         try:
             xml_result = cache.fetch(
@@ -326,6 +420,7 @@ def poll_once(
         except FetchError as exc:
             print(f"[poller] XML fetch failed for {item.identifier}: {exc}")
             summary.error_count += 1
+            record(item.identifier, "error", "fetch_error", item.title, age_hours)
             continue
 
         outcome, superseded, paused, pause_reason = ingest_xml_bytes(
@@ -333,6 +428,9 @@ def poll_once(
             db=db,
             source_file=f"{item.identifier}.xml",
             allowed_languages=allowed_languages,
+            regions=regions,
+            region_districts=region_districts,
+            check_xml_region=bool(regions),
             source_tag="live",
             ignore_expiry=False,
             daily_token_budget=daily_token_budget,
@@ -340,22 +438,32 @@ def poll_once(
             llm_fn=llm_fn,
             now=ref_now,
         )
-        processed_this_poll += 1
         summary.superseded_count += superseded
 
+        reason_label = _map_gate_reason(outcome)
         if outcome == "ingested":
+            processed_this_poll += 1
             summary.new_count += 1
+            record(item.identifier, "queue", "queued", item.title, age_hours)
         elif outcome == "paused":
             summary.paused = True
             summary.pause_reason = pause_reason
+            record(item.identifier, "pause", "paused", item.title, age_hours)
             break
         else:
             summary.skipped_count += 1
+            record(item.identifier, "skip", reason_label, item.title, age_hours)
 
         if paused:
             summary.paused = True
             summary.pause_reason = pause_reason
             break
+
+    summary.reason_counts = dict(counts)
+    if explain:
+        print("[explain] Summary counts by reason:")
+        for key in sorted(summary.reason_counts):
+            print(f"  {key}: {summary.reason_counts[key]}")
 
     status = "paused" if summary.paused else "live"
     db.update_poller_state(
@@ -469,10 +577,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--interval", type=int, default=int(cfg["poll_interval_seconds"]), help="Poll interval in seconds.")
     parser.add_argument("--region", type=str, default=",".join(cfg["regions"]), help="Comma-separated region filter.")
     parser.add_argument("--max-per-poll", type=int, default=int(cfg["max_per_poll"]), help="Max new alerts per poll.")
+    parser.add_argument("--max-ambiguous-per-poll", type=int, default=int(cfg.get("max_ambiguous_per_poll", 10)), help="Max XML downloads for no-place-name headlines per poll.")
+    parser.add_argument("--max-alert-age-hours", type=float, default=float(cfg.get("max_alert_age_hours", 48)), help="Skip alerts older than N hours (by ID timestamp) before downloading.")
     parser.add_argument("--daily-token-budget", type=int, default=int(cfg["daily_token_budget"]), help="Daily LLM token budget.")
     parser.add_argument("--replay", type=str, default="", help="Replay saved CAP XML files from directory.")
     parser.add_argument("--delay", type=float, default=10.0, help="Delay in seconds between replayed alerts.")
     parser.add_argument("--once", action="store_true", help="Run a single live poll cycle and exit.")
+    parser.add_argument("--explain", action="store_true", help="Print per-item decision, reason, and summary counts.")
     parser.add_argument("--no-groq", action="store_true", help="Use baseline rewriter instead of live Groq API.")
     parser.add_argument("--use-groq", action="store_true", help="Use Groq LLM during --replay mode.")
     parser.add_argument("--db", type=str, default=str(DEFAULT_DB_PATH), help="Path to SQLite queue database.")
@@ -521,10 +632,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 regions=regions,
                 hazard_keywords=cfg["hazard_keywords"],
                 allowed_languages=allowed_languages,
+                region_districts=cfg.get("region_districts"),
+                region_suffixes=cfg.get("region_suffixes"),
                 max_per_poll=args.max_per_poll,
+                max_ambiguous_per_poll=args.max_ambiguous_per_poll,
+                max_alert_age_hours=args.max_alert_age_hours,
                 daily_token_budget=args.daily_token_budget,
                 timeout=int(cfg["http_timeout_seconds"]),
                 use_groq=use_groq,
+                explain=args.explain,
             )
             backoff = int(cfg["backoff_base_seconds"])
             print(

@@ -8,7 +8,7 @@ from typing import Tuple
 from dotenv import load_dotenv
 from groq import Groq
 
-DEFAULT_MODEL = "llama-3.1-8b-instant"
+DEFAULT_MODEL = "openai/gpt-oss-20b"
 
 
 class DailyLimitError(RuntimeError):

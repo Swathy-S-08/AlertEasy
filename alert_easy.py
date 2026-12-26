@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List
 
@@ -24,6 +25,7 @@ from src.queue_db import (
     REJECTION_REASONS,
     QueueDB,
     format_expiry_countdown,
+    parse_timestamp,
 )
 
 st.set_page_config(page_title="alert_easy", layout="wide")
@@ -75,6 +77,44 @@ def regenerate_draft(alert: Alert, language: str, reference_draft: str, feedback
     return result.answer.strip()
 
 
+def _draft_source_badge(draft_source: object) -> str:
+    label = str(draft_source or "template draft (not simplified)")
+    color = "#0f766e" if label == "model draft" else "#6b7280"
+    return (
+        f"<span style='background:{color};color:#fff;padding:1px 7px;"
+        f"border-radius:8px;font-size:0.75em;font-weight:600;'>{html.escape(label)}</span>"
+    )
+
+
+def _format_age(seconds: float) -> str:
+    sec = max(0, int(seconds))
+    days, rem = divmod(sec, 86400)
+    hours, rem = divmod(rem, 3600)
+    mins, s = divmod(rem, 60)
+    if days:
+        return f"{days}d {hours}h"
+    if hours:
+        return f"{hours}h {mins}m"
+    if mins:
+        return f"{mins}m {s}s"
+    return f"{s}s"
+
+
+def _compute_poller_badge(poller_state: Dict[str, str], poll_interval_seconds: int) -> tuple[str, str]:
+    """Return `(badge_label, hex_color)` enforcing LIVE only when last poll < 2x interval."""
+    raw_status = poller_state.get("status", "idle").lower()
+    if raw_status == "paused":
+        return "PAUSED", "#b91c1c"
+    last_poll_raw = poller_state.get("last_poll_at", "").strip()
+    last_dt = parse_timestamp(last_poll_raw)
+    if last_dt is None:
+        return "NOT POLLING (never polled)", "#b91c1c"
+    age_sec = (datetime.now(timezone.utc) - last_dt).total_seconds()
+    if raw_status == "live" and age_sec <= (2 * poll_interval_seconds):
+        return "LIVE", "#15803d"
+    return f"NOT POLLING (last poll {_format_age(age_sec)} ago)", "#b91c1c"
+
+
 def _severity_badge(severity: str) -> str:
     color = SEVERITY_COLORS.get(severity.strip().lower(), "#4b5563")
     label = html.escape(severity or "Unknown")
@@ -117,12 +157,36 @@ poller_state = db.get_poller_state()
 tokens_used = db.get_daily_tokens_used()
 token_budget = int(poller_state.get("daily_token_budget", CONFIG["daily_token_budget"]))
 
-counts = db.get_counts()
-pending_msgs = db.get_pending_messages()
-approved_msgs = db.get_messages(("approved",))
-flagged_msgs = db.get_messages(("flagged",))
-archived_msgs = db.get_messages(("expired", "superseded"))
+view_mode = st.sidebar.radio("Queue view", ["Live", "Archive"], horizontal=True, index=0, key="queue_view_mode")
+now_utc = datetime.now(timezone.utc)
+
+
+def _in_view(msg: Dict[str, object]) -> bool:
+    is_hist = msg.get("source_tag") == "historical"
+    return is_hist if view_mode == "Archive" else not is_hist
+
+
+def _not_expired(msg: Dict[str, object]) -> bool:
+    exp_dt = parse_timestamp(str(msg.get("expires_at", "")))
+    return exp_dt is None or exp_dt > now_utc
+
+
+all_pending = [m for m in db.get_pending_messages() if _in_view(m)]
+if view_mode == "Live":
+    pending_msgs = [m for m in all_pending if _not_expired(m)]
+else:
+    pending_msgs = all_pending
+approved_msgs = [m for m in db.get_messages(("approved",)) if _in_view(m)]
+flagged_msgs = [m for m in db.get_messages(("flagged",)) if _in_view(m)]
+archived_msgs = [m for m in db.get_messages(("expired", "superseded")) if _in_view(m)]
 approval_times = db.get_approval_times()
+
+counts = {
+    "pending": len(pending_msgs),
+    "approved": len(approved_msgs),
+    "flagged": len(flagged_msgs),
+    "expired_superseded": len(archived_msgs),
+}
 
 with st.sidebar:
     st.title("alert_easy")
@@ -139,7 +203,7 @@ with st.sidebar:
     st.metric("Pending", counts["pending"])
     st.metric("Approved", counts["approved"])
     st.metric("Flagged", counts["flagged"])
-    st.metric("Expired / Superseded", counts["expired"] + counts["superseded"])
+    st.metric("Expired / Superseded", counts["expired_superseded"])
     st.link_button("Open Sachet", "https://sachet.ndma.gov.in/")
     st.download_button(
         "Export queue (SQLite)",
@@ -175,19 +239,17 @@ if auto_refresh:
     _auto_refresh_tick()
 
 p_status = poller_state.get("status", "idle").lower()
-status_colors = {"live": "#15803d", "replay": "#1d4ed8", "paused": "#b91c1c", "idle": "#4b5563"}
-status_label = p_status.upper()
-s_col = status_colors.get(p_status, "#4b5563")
+status_label, s_col = _compute_poller_badge(poller_state, int(CONFIG["poll_interval_seconds"]))
 last_poll = poller_state.get("last_poll_at", "Never")
 last_new = poller_state.get("last_new_count", "0")
 last_skipped = poller_state.get("last_skipped_count", "0")
 pause_reason = poller_state.get("pause_reason", "")
 
-st.caption("ARCHIVE ONLY   /   SIMULATED DELIVERY")
+st.caption(f"{view_mode.upper()} QUEUE   /   SIMULATED DELIVERY")
 st.title("alert_easy · Message Queue")
 st.markdown(
     f"<span style='background:{s_col};color:#fff;padding:3px 10px;border-radius:10px;"
-    f"font-size:0.85em;font-weight:700;'>{status_label}</span> &nbsp; "
+    f"font-size:0.85em;font-weight:700;'>{html.escape(status_label)}</span> &nbsp; "
     f"Last poll: <b>{html.escape(last_poll)}</b> &nbsp;•&nbsp; "
     f"New: <b>{html.escape(last_new)}</b> &nbsp;•&nbsp; "
     f"Skipped: <b>{html.escape(last_skipped)}</b> &nbsp;•&nbsp; "
@@ -204,7 +266,7 @@ tab_pending, tab_approved, tab_flagged, tab_archived = st.tabs(
         f"Pending ({counts['pending']})",
         f"Approved ({counts['approved']})",
         f"Flagged ({counts['flagged']})",
-        f"Expired/Superseded ({counts['expired'] + counts['superseded']})",
+        f"Expired/Superseded ({counts['expired_superseded']})",
     ]
 )
 
@@ -234,7 +296,8 @@ with tab_pending:
                 event_label = alert.disaster_type if alert else msg.get("hazard") or msg["alert_id"]
                 st.markdown(
                     f"**{prefix}{html.escape(str(event_label))}** · {_severity_badge(str(msg['severity']))} · "
-                    f"`{msg['urgency']}` · `{msg['language']}` · `v{msg['version']}`{hist_badge}",
+                    f"`{msg['urgency']}` · `{msg['language']}` · `v{msg['version']}` · "
+                    f"{_draft_source_badge(msg.get('draft_source'))}{hist_badge}",
                     unsafe_allow_html=True,
                 )
                 st.caption(f"{msg['alert_id']}  •  {location}")
@@ -365,6 +428,7 @@ with tab_approved:
                     mid = int(msg["id"])
                     approved_at = approval_times.get(mid, str(msg["updated_at"]))
                     with tab:
+                        st.markdown(_draft_source_badge(msg.get("draft_source")), unsafe_allow_html=True)
                         st.write(msg["text"])
                         st.caption(
                             f"Approver: {msg['reviewer'] or '—'}  •  Approved: {approved_at}  •  "
@@ -413,7 +477,8 @@ with tab_flagged:
             st.markdown(
                 f"**{html.escape(str(alert.disaster_type if alert else msg.get('hazard') or msg['alert_id']))}** · "
                 f"{_severity_badge(str(msg['severity']))} · `{msg['urgency']}` · "
-                f"`{msg['language']}` · `v{msg['version']}`{hist_badge}",
+                f"`{msg['language']}` · `v{msg['version']}` · "
+                f"{_draft_source_badge(msg.get('draft_source'))}{hist_badge}",
                 unsafe_allow_html=True,
             )
             st.caption(f"{msg['alert_id']}  •  {_location_text(alert, msg)}  •  {format_expiry_countdown(str(msg['expires_at']))}")
@@ -492,7 +557,8 @@ with tab_archived:
             st.markdown(
                 f"**{str(msg['status']).upper()}** · "
                 f"{html.escape(str(alert.disaster_type if alert else msg.get('hazard') or msg['alert_id']))} · "
-                f"{_severity_badge(str(msg['severity']))} · `{msg['language']}` · `v{msg['version']}`{hist_badge}",
+                f"{_severity_badge(str(msg['severity']))} · `{msg['language']}` · `v{msg['version']}` · "
+                f"{_draft_source_badge(msg.get('draft_source'))}{hist_badge}",
                 unsafe_allow_html=True,
             )
             st.caption(

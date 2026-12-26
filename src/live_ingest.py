@@ -8,10 +8,10 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 from urllib.parse import parse_qs, urlparse
 
-from src.alerts import Alert, CAP_NS, _extract_places, _format_cap_time, rewrite_alert
+from src.alerts import Alert, CAP_NS, LANGUAGES, _extract_places, _format_cap_time, rewrite_alert
 from src.queue_db import parse_timestamp
 
 GENERIC_AREA_PHRASES = {
@@ -128,19 +128,194 @@ def parse_rss_items(rss_xml: str | bytes) -> List[RssItem]:
     return items
 
 
+NO_PLACE_PHRASES = (
+    "आपके जनपद",
+    "आपके क्षेत्र",
+    "आपके इलाक",
+    "उक्त जनपदों",
+    "उक्त जिलों",
+    "जिलों के",
+    "your district",
+    "your area",
+    "near you",
+    "said districts",
+    "over in next",
+)
+
+_MONTH_NAMES = (
+    "",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def extract_id_timestamp_utc(identifier: str) -> Optional[datetime]:
+    """Parse first 13 digits of a Sachet CAP ID as a millisecond UTC timestamp if plausible."""
+    match = re.search(r"(\d{13})", identifier or "")
+    if not match:
+        return None
+    ms = int(match.group(1))
+    # Plausible range: 2020-01-01 to 2040-01-01 in ms
+    if not (1_577_836_800_000 <= ms <= 2_208_988_800_000):
+        return None
+    return datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc)
+
+
+def get_id_age_hours(identifier: str, now: Optional[datetime] = None) -> Optional[float]:
+    """Return age in hours from the 13-digit ID millisecond timestamp, or None if unavailable."""
+    dt = extract_id_timestamp_utc(identifier)
+    if dt is None:
+        return None
+    ref = now or datetime.now(timezone.utc)
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=timezone.utc)
+    return (ref - dt).total_seconds() / 3600.0
+
+
+def matches_issuer_suffix(
+    identifier: str,
+    regions: Sequence[str],
+    region_suffixes: Optional[Dict[str, str]] = None,
+) -> bool:
+    """Return True if `identifier` ends with any configured region's issuer_suffix."""
+    region_list = [r.strip() for r in regions if r and r.strip()]
+    if not region_list or not region_suffixes:
+        return True
+    suffix_map = {k.strip().lower(): str(v).strip() for k, v in region_suffixes.items() if str(v).strip()}
+    expected = [suffix_map[r.lower()] for r in region_list if r.lower() in suffix_map]
+    if not expected:
+        return True
+    clean_id = (identifier or "").strip()
+    # Handle IDs like IN-1797065753009040_40 or 1798062143021009
+    base_id = clean_id.split("_", 1)[0]
+    return any(base_id.endswith(suf) for suf in expected)
+
+
+def format_dates_in_words(text: str) -> str:
+    """Convert numeric dates like DD.MM.YYYY, DD/MM/YYYY, or YYYY/MM/DD into '11 December 2026'."""
+
+    def _fmt(day: int, month: int, year: int) -> Optional[str]:
+        if 1 <= month <= 12 and 1 <= day <= 31 and 2000 <= year <= 2100:
+            return f"{day} {_MONTH_NAMES[month]} {year}"
+        return None
+
+    def _repl_dmy(m: re.Match[str]) -> str:
+        res = _fmt(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        return res if res is not None else m.group(0)
+
+    def _repl_ymd(m: re.Match[str]) -> str:
+        res = _fmt(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        return res if res is not None else m.group(0)
+
+    out = re.sub(r"\b(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\b", _repl_ymd, text)
+    out = re.sub(r"\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b", _repl_dmy, out)
+    return out
+
+
+def _region_terms(
+    regions: Sequence[str],
+    region_districts: Optional[Dict[str, Sequence[str]]] = None,
+) -> List[str]:
+    terms: List[str] = []
+    dist_map = {k.strip().lower(): v for k, v in (region_districts or {}).items()}
+    for reg in regions:
+        r_clean = reg.strip()
+        if not r_clean:
+            continue
+        terms.append(r_clean.lower())
+        for d in dist_map.get(r_clean.lower(), ()):
+            d_clean = d.strip().lower()
+            if d_clean:
+                terms.append(d_clean)
+    return terms
+
+
+def _has_explicit_place_phrase(headline: str) -> bool:
+    """Heuristic: does the headline name a specific district/place (even outside target region)?"""
+    if re.search(r"\b(?:over|in)\s+[A-Z][a-zA-Z\-]{2,}", headline):
+        return True
+    if re.search(r"(?:जिले|जिलों|जनपद|जनपदों)\s*(?:में|के)", headline):
+        # Exclude generic "आपके जनपद" / "जिलों के" when no district precedes it
+        if any(p in headline for p in ("आपके जनपद", "जिलों के")):
+            return False
+        return True
+    return False
+
+
+def classify_headline_region(
+    headline: str,
+    regions: Sequence[str],
+    region_districts: Optional[Dict[str, Sequence[str]]] = None,
+) -> str:
+    """Classify a headline's region fit as 'match', 'ambiguous', or 'no_match'."""
+    region_list = [r.strip() for r in regions if r and r.strip()]
+    if not region_list:
+        return "match"
+
+    text = (headline or "").lower()
+    terms = _region_terms(region_list, region_districts)
+    if any(t in text for t in terms):
+        return "match"
+
+    if any(p in text for p in NO_PLACE_PHRASES):
+        return "ambiguous"
+
+    if not _has_explicit_place_phrase(headline or ""):
+        return "ambiguous"
+
+    return "no_match"
+
+
+def matches_hazard_filter(headline: str, hazard_keywords: Sequence[str]) -> bool:
+    """Return True if `headline` matches configured hazard keywords."""
+    text = (headline or "").lower()
+    hazard_list = [k.strip().lower() for k in hazard_keywords if k and k.strip()]
+    return True if not hazard_list else any(k in text for k in hazard_list)
+
+
 def matches_headline_filter(
     headline: str,
     regions: Sequence[str],
     hazard_keywords: Sequence[str],
+    region_districts: Optional[Dict[str, Sequence[str]]] = None,
 ) -> bool:
-    """Return True if `headline` matches configured region and hazard keywords."""
-    text = (headline or "").lower()
-    region_list = [r.strip().lower() for r in regions if r and r.strip()]
-    hazard_list = [k.strip().lower() for k in hazard_keywords if k and k.strip()]
+    """Return True if `headline` matches configured region (or its districts) and hazard keywords."""
+    return (
+        classify_headline_region(headline, regions, region_districts) == "match"
+        and matches_hazard_filter(headline, hazard_keywords)
+    )
 
-    region_ok = True if not region_list else any(r in text for r in region_list)
-    hazard_ok = True if not hazard_list else any(k in text for k in hazard_list)
-    return region_ok and hazard_ok
+
+def matches_xml_region(
+    parsed: "ParsedLiveAlert",
+    regions: Sequence[str],
+    region_districts: Optional[Dict[str, Sequence[str]]] = None,
+) -> bool:
+    """Check whether a downloaded CAP alert belongs to the configured region(s) via <sender> or <areaDesc>."""
+    region_list = [r.strip() for r in regions if r and r.strip()]
+    if not region_list:
+        return True
+    terms = _region_terms(region_list, region_districts)
+    haystack = " ".join(
+        [
+            parsed.alert.alert_source,
+            parsed.alert.area_description,
+            parsed.alert.places,
+            " ".join(parsed.district_list),
+            parsed.alert.warning_message,
+        ]
+    ).lower()
+    return any(t in haystack for t in terms)
 
 
 def _normalize_lang(code: str) -> str:
@@ -211,15 +386,24 @@ def check_districts_present(text: str, districts: Sequence[str]) -> Tuple[bool, 
     return len(missing) == 0, missing
 
 
-def ensure_full_districts_in_message(body: str, districts: Sequence[str]) -> str:
-    """Keep the body concise while ensuring every district appears (no 45-word cap on districts)."""
+def ensure_full_districts_in_message(
+    body: str,
+    districts: Sequence[str],
+    language: str = "English",
+) -> str:
+    """Keep the body concise while ensuring every district appears without English 'Areas:' in Hindi/Malayalam."""
     if not districts:
         return body.strip()
     ok, missing = check_districts_present(body, districts)
     if ok:
         return body.strip()
-    prefix = f"Areas: {', '.join(districts)}."
-    # If only some are missing, include the full canonical district list cleanly without truncation.
+    joined = ", ".join(districts)
+    if language == "हिन्दी":
+        prefix = f"प्रभावित क्षेत्र: {joined}।"
+    elif language == "മലയാളം":
+        prefix = f"ബാധിത പ്രദേശങ്ങൾ: {joined}."
+    else:
+        prefix = f"Areas: {joined}."
     return f"{prefix} {body.strip()}".strip() if missing else body.strip()
 
 
@@ -380,8 +564,13 @@ def gate_alert(
 
 
 def build_baseline_drafts_for_live(parsed: ParsedLiveAlert) -> List[str]:
-    """Generate baseline trilingual drafts preserving every district without truncating the district list."""
+    """Generate baseline trilingual drafts with full districts and dates written in words."""
     _places, drafts = rewrite_alert(parsed.alert)
-    if parsed.district_list:
-        drafts = [ensure_full_districts_in_message(d, parsed.district_list) for d in drafts]
-    return drafts
+    out: List[str] = []
+    for idx, d in enumerate(drafts):
+        lang = LANGUAGES[idx] if idx < len(LANGUAGES) else "English"
+        formatted = format_dates_in_words(d)
+        if parsed.district_list:
+            formatted = ensure_full_districts_in_message(formatted, parsed.district_list, language=lang)
+        out.append(formatted)
+    return out

@@ -6,12 +6,17 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from poller import ingest_xml_bytes, poll_once, replay_dir
+from src.config import load_config
 from src.etag_cache import ETagCache
 from src.live_ingest import (
     check_districts_present,
+    classify_headline_region,
     ensure_full_districts_in_message,
+    format_dates_in_words,
     gate_alert,
+    get_id_age_hours,
     matches_headline_filter,
+    matches_issuer_suffix,
     parse_cap_alert_bytes,
     parse_rss_items,
 )
@@ -380,3 +385,141 @@ def test_replay_mode_marks_historical_and_ignores_expiry(tmp_path):
     assert len(msgs) == 30
     assert all(m["source_tag"] == "historical" for m in msgs)
     assert db.get_poller_state()["status"] == "replay"
+
+
+def test_district_mapping_and_ambiguous_explain_reasons(tmp_path):
+    cfg = load_config()
+    rd = cfg["region_districts"]
+
+    # Matches English & Devanagari district names without "Uttarakhand" in title.
+    assert classify_headline_region("Dense Fog over Haridwar, Udhamsingh Nagar in next 3 hours.", ["Uttarakhand"], rd) == "match"
+    assert classify_headline_region("अगले 3 घंटों में नैनीताल जिले में कोहरा।", ["Uttarakhand"], rd) == "match"
+    assert classify_headline_region("अगले 3 घंटों में आपके जनपद में कोहरा।", ["Uttarakhand"], rd) == "ambiguous"
+    assert classify_headline_region("Dense Fog over Kaithal, Rohtak in next 3 hours.", ["Uttarakhand"], rd) == "no_match"
+
+    rss = """<rss version="2.0"><channel>
+      <item><title>Dense Fog over Haridwar in next 3 hours.</title><link>https://x/FetchXMLFile?identifier=D1</link><pubDate>Wed, 23 Dec 2026 04:00:00 GMT</pubDate></item>
+      <item><title>अगले 3 घंटों में आपके जनपद में कोहरा।</title><link>https://x/FetchXMLFile?identifier=AMB1</link><pubDate>Wed, 23 Dec 2026 04:00:00 GMT</pubDate></item>
+      <item><title>Dense Fog over Rohtak in next 3 hours.</title><link>https://x/FetchXMLFile?identifier=OTH1</link><pubDate>Wed, 23 Dec 2026 04:00:00 GMT</pubDate></item>
+    </channel></rss>"""
+
+    xml_d1 = _make_cap_xml(identifier="D1", infos_xml=_info_block(headline="Dense Fog over Haridwar in next 3 hours.", area_desc="Haridwar"))
+    # AMB1 is from Uttar Pradesh-SDMA so XML region check rejects it as region_no_match.
+    xml_amb1 = _make_cap_xml(identifier="AMB1", infos_xml=_info_block(language="HI", headline="आपके जनपद में कोहरा", area_desc="Lucknow")).replace(
+        b"Uttarakhand-SDMA", b"UttarPradesh-SDMA"
+    )
+
+    def fake_transport(url, headers, timeout):
+        if url.endswith("rss"):
+            return 200, {}, rss.encode("utf-8")
+        if "D1" in url:
+            return 200, {}, xml_d1
+        if "AMB1" in url:
+            return 200, {}, xml_amb1
+        raise AssertionError(f"Should not download {url}")
+
+    db = QueueDB(tmp_path / "explain.db")
+    cache = ETagCache(tmp_path / "cache")
+    s = poll_once(
+        db=db,
+        cache=cache,
+        rss_url="https://x/rss",
+        user_agent="Test/1.0",
+        regions=["Uttarakhand"],
+        hazard_keywords=cfg["hazard_keywords"],
+        allowed_languages=["en", "hi", "ml"],
+        region_districts=rd,
+        max_per_poll=5,
+        max_ambiguous_per_poll=2,
+        use_groq=False,
+        explain=True,
+        transport=fake_transport,
+        now=_now(),
+    )
+    assert s.reason_counts.get("queued") == 1
+    assert s.reason_counts.get("region_no_match") == 2  # OTH1 (headline) + AMB1 (XML sender/area)
+
+
+def test_suffix_age_ambiguous_dates_and_draft_source(tmp_path):
+    cfg = load_config()
+    rd = cfg["region_districts"]
+    rs = cfg["region_suffixes"]
+
+    assert rs["Uttarakhand"] == "009"
+    assert rs["Ladakh"] == "040"
+    assert matches_issuer_suffix("1798062143021009", ["Uttarakhand"], rs)
+    assert not matches_issuer_suffix("1798062143021036", ["Uttarakhand"], rs)
+
+    # 1798062143021 == 2026-12-23T21:42:23.021+00:00 (2026-12-24 03:12:23 IST)
+    ref_utc = datetime(2026, 12, 24, 21, 42, 23, tzinfo=timezone.utc)
+    age_h = get_id_age_hours("1798062143021009", ref_utc)
+    assert age_h is not None and abs(age_h - 24.0) < 0.01
+
+    # Ambiguous phrases must never classify as region_no_match
+    for phrase in (
+        "उक्त जनपदों में घना कोहरा।",
+        "उक्त जिलों में बारिश।",
+        "Dense fog over said districts in next 3 hours.",
+        "Very Dense Fog is possible to occur at a few places over in next 3 hours.",
+    ):
+        assert classify_headline_region(phrase, ["Uttarakhand"], rd) == "ambiguous"
+
+    # Dates in words & no English "Areas:" prefix in Hindi/Malayalam
+    assert format_dates_in_words("Valid till 11.12.2026.") == "Valid till 11 December 2026."
+    hi_msg = ensure_full_districts_in_message("घना कोहरा संभव है।", ["Haridwar", "Nainital"], language="हिन्दी")
+    ml_msg = ensure_full_districts_in_message("കനത്ത മൂടൽമഞ്ഞ് സാധ്യമാണ്.", ["Haridwar", "Nainital"], language="മലയാളം")
+    assert "Areas:" not in hi_msg and "Haridwar" in hi_msg
+    assert "Areas:" not in ml_msg and "Nainital" in ml_msg
+
+    # Poll with suffix_no_match, age > 48h, and model draft provenance
+    now_ms = int(ref_utc.timestamp() * 1000)
+    fresh_id = f"{now_ms - 3600_000}009"
+    old_id = f"{now_ms - 72 * 3600_000}009"
+    other_id = f"{now_ms - 3600_000}036"
+
+    rss = f"""<rss version="2.0"><channel>
+      <item><title>Dense Fog over Rohtak in next 3 hours.</title><link>https://x/FetchXMLFile?identifier={other_id}</link><pubDate>Thu, 24 Dec 2026 20:00:00 GMT</pubDate></item>
+      <item><title>Dense Fog over Haridwar in next 3 hours.</title><link>https://x/FetchXMLFile?identifier={old_id}</link><pubDate>Mon, 21 Dec 2026 20:00:00 GMT</pubDate></item>
+      <item><title>Dense Fog over Haridwar in next 3 hours.</title><link>https://x/FetchXMLFile?identifier={fresh_id}</link><pubDate>Thu, 24 Dec 2026 20:00:00 GMT</pubDate></item>
+    </channel></rss>"""
+
+    xml_fresh = _make_cap_xml(
+        identifier=fresh_id,
+        infos_xml=_info_block(
+            expires="2026-12-26T00:00:00+05:30",
+            headline="Dense Fog over Haridwar in next 3 hours.",
+            area_desc="Haridwar",
+        ),
+    )
+
+    def fake_transport(url, headers, timeout):
+        if url.endswith("rss"):
+            return 200, {}, rss.encode("utf-8")
+        if fresh_id in url:
+            return 200, {}, xml_fresh
+        raise AssertionError(f"Unexpected download: {url}")
+
+    db = QueueDB(tmp_path / "prefilter.db")
+    cache = ETagCache(tmp_path / "cache")
+    s = poll_once(
+        db=db,
+        cache=cache,
+        rss_url="https://x/rss",
+        user_agent="Test/1.0",
+        regions=["Uttarakhand"],
+        hazard_keywords=cfg["hazard_keywords"],
+        allowed_languages=["en", "hi", "ml"],
+        region_districts=rd,
+        region_suffixes=rs,
+        max_alert_age_hours=48,
+        use_groq=True,
+        explain=True,
+        transport=fake_transport,
+        llm_fn=lambda p: ("Haridwar: Dense fog in next 3 hours.", 50),
+        now=ref_utc,
+    )
+    assert s.reason_counts.get("suffix_no_match") == 1
+    assert s.reason_counts.get("expired") == 1
+    assert s.reason_counts.get("queued") == 1
+    assert all(m["draft_source"] == "model draft" for m in db.get_messages())
+
