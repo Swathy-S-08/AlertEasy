@@ -35,6 +35,7 @@ from src.live_ingest import (
     check_districts_present,
     classify_headline_region,
     ensure_full_districts_in_message,
+    extract_id_timestamp_utc,
     format_dates_in_words,
     gate_alert,
     get_id_age_hours,
@@ -45,7 +46,7 @@ from src.live_ingest import (
     parse_rss_items,
 )
 from src.llm import DailyLimitError, ask_groq_with_usage
-from src.queue_db import DEFAULT_DB_PATH, QueueDB
+from src.queue_db import DEFAULT_DB_PATH, SEVERITY_RANK, URGENCY_RANK, QueueDB
 
 GenerateFn = Callable[[str], Tuple[str, int]]
 
@@ -155,6 +156,7 @@ def ingest_xml_bytes(
     daily_token_budget: int = 100000,
     use_groq: bool = False,
     llm_fn: Optional[GenerateFn] = None,
+    extra_note: str = "",
     now: Optional[datetime] = None,
 ) -> Tuple[str, int, bool, str]:
     """Gate, parse, supersede, and insert drafts for a single CAP XML payload.
@@ -185,6 +187,33 @@ def ingest_xml_bytes(
         db.mark_alert_seen(alert_id, skip_reason, now=ref_now)
         return skip_reason, 0, False, ""
 
+    return _insert_parsed_alert(
+        parsed,
+        db=db,
+        source_tag=source_tag,
+        daily_token_budget=daily_token_budget,
+        use_groq=use_groq,
+        llm_fn=llm_fn,
+        extra_note=extra_note,
+        now=ref_now,
+    )
+
+
+def _insert_parsed_alert(
+    parsed,
+    *,
+    db: QueueDB,
+    source_tag: str = "live",
+    daily_token_budget: int = 100000,
+    use_groq: bool = False,
+    llm_fn: Optional[GenerateFn] = None,
+    extra_note: str = "",
+    now: Optional[datetime] = None,
+) -> Tuple[str, int, bool, str]:
+    """Generate drafts, supersede older matching alerts, and insert rows into SQLite."""
+    ref_now = now or _utc_now()
+    alert_id = parsed.alert.identifier or parsed.alert.source_file
+
     drafts, draft_sources, paused, pause_reason = _generate_drafts(
         parsed,
         db=db,
@@ -194,12 +223,11 @@ def ingest_xml_bytes(
         now=ref_now,
     )
     if paused and len(drafts) < len(LANGUAGES):
-        db.update_poller_state(
-            status="paused",
-            pause_reason=pause_reason,
-            daily_token_budget=daily_token_budget,
-        )
-        return "paused", 0, True, pause_reason
+        # Fallback to template drafts so the alert is queued without model draft rather than dropped.
+        baseline = build_baseline_drafts_for_live(parsed)
+        drafts = baseline
+        draft_sources = ["template draft (not simplified)"] * len(LANGUAGES)
+        extra_note = (extra_note + "\n" if extra_note else "") + "queued without model draft: budget/cap"
 
     area_key = (
         ", ".join(parsed.district_list)
@@ -217,6 +245,10 @@ def ingest_xml_bytes(
         now=ref_now,
     )
 
+    fact_sheet = parsed.fact_sheet
+    if extra_note:
+        fact_sheet = f"{fact_sheet}\n{extra_note}" if fact_sheet else extra_note
+
     baseline = build_baseline_drafts_for_live(parsed)
     for lang_idx, language in enumerate(LANGUAGES):
         text = drafts[lang_idx]
@@ -226,8 +258,6 @@ def ingest_xml_bytes(
         if parsed.no_districts_named:
             reasons.append("no districts named")
 
-        # Only enforce district-name substring match on English draft when districts are known
-        # (non-English scripts may transliterate district names unless appended verbatim).
         if parsed.district_list:
             d_ok, missing = check_districts_present(text, parsed.district_list)
             if not d_ok:
@@ -252,8 +282,11 @@ def ingest_xml_bytes(
             area=area_key,
             hazard=hazard_key,
             source_tag=source_tag,
-            fact_sheet=parsed.fact_sheet,
+            fact_sheet=fact_sheet,
             draft_source=draft_sources[lang_idx],
+            source_headline=parsed.alert.warning_message,
+            source_instruction=parsed.alert.instruction,
+            source_sender=parsed.alert.alert_source,
         )
 
     db.mark_alert_seen(alert_id, "ingested", now=ref_now)
@@ -356,8 +389,8 @@ def poll_once(
         return summary
 
     items = parse_rss_items(rss_result.body)
-    processed_this_poll = 0
     ambiguous_downloads = 0
+    candidates = []
 
     for item in items:
         age_hours = get_id_age_hours(item.identifier, ref_now) if item.identifier else None
@@ -405,11 +438,6 @@ def poll_once(
                 continue
             ambiguous_downloads += 1
 
-        if processed_this_poll >= max_per_poll:
-            summary.skipped_count += 1
-            record(item.identifier, "skip", "over_max_per_poll", item.title, age_hours)
-            continue
-
         try:
             xml_result = cache.fetch(
                 item.link,
@@ -423,41 +451,75 @@ def poll_once(
             record(item.identifier, "error", "fetch_error", item.title, age_hours)
             continue
 
-        outcome, superseded, paused, pause_reason = ingest_xml_bytes(
+        parsed = parse_cap_alert_bytes(
             xml_result.body,
-            db=db,
             source_file=f"{item.identifier}.xml",
             allowed_languages=allowed_languages,
-            regions=regions,
-            region_districts=region_districts,
-            check_xml_region=bool(regions),
-            source_tag="live",
+        )
+        alert_id = parsed.alert.identifier or item.identifier
+        if regions and not matches_xml_region(parsed, regions, region_districts):
+            db.mark_alert_seen(alert_id, "region_no_match", now=ref_now)
+            summary.skipped_count += 1
+            record(item.identifier, "skip", "region_no_match", item.title, age_hours)
+            continue
+
+        allowed, skip_reason = gate_alert(
+            parsed,
+            allowed_languages=allowed_languages,
+            now=ref_now,
             ignore_expiry=False,
+        )
+        if not allowed:
+            db.mark_alert_seen(alert_id, skip_reason, now=ref_now)
+            summary.skipped_count += 1
+            record(item.identifier, "skip", _map_gate_reason(skip_reason), item.title, age_hours)
+            continue
+
+        ts_dt = extract_id_timestamp_utc(item.identifier)
+        ts_val = ts_dt.timestamp() if ts_dt is not None else 0.0
+        candidates.append((item, parsed, age_hours, ts_val))
+
+    # Sort qualifying alerts: Cancel first, then severity (Extreme first), urgency, newest first.
+    candidates.sort(
+        key=lambda c: (
+            0 if c[1].msg_type.strip().lower() == "cancel" else 1,
+            SEVERITY_RANK.get(c[1].alert.severity.strip().lower(), 5),
+            URGENCY_RANK.get(c[1].urgency.strip().lower(), 5),
+            -c[3],
+        )
+    )
+
+    budget_exhausted = False
+    for idx, (item, parsed, age_hours, _ts) in enumerate(candidates):
+        over_cap = idx >= max_per_poll
+        can_use_model = use_groq and not over_cap and not budget_exhausted
+        if can_use_model and db.get_daily_tokens_used(now=ref_now) >= daily_token_budget:
+            budget_exhausted = True
+            can_use_model = False
+
+        extra_note = "" if can_use_model or not use_groq else "queued without model draft: budget/cap"
+        outcome, superseded, paused, pause_reason = _insert_parsed_alert(
+            parsed,
+            db=db,
+            source_tag="live",
             daily_token_budget=daily_token_budget,
-            use_groq=use_groq,
+            use_groq=can_use_model,
             llm_fn=llm_fn,
+            extra_note=extra_note,
             now=ref_now,
         )
         summary.superseded_count += superseded
-
-        reason_label = _map_gate_reason(outcome)
-        if outcome == "ingested":
-            processed_this_poll += 1
-            summary.new_count += 1
-            record(item.identifier, "queue", "queued", item.title, age_hours)
-        elif outcome == "paused":
-            summary.paused = True
-            summary.pause_reason = pause_reason
-            record(item.identifier, "pause", "paused", item.title, age_hours)
-            break
-        else:
-            summary.skipped_count += 1
-            record(item.identifier, "skip", reason_label, item.title, age_hours)
+        summary.new_count += 1
 
         if paused:
+            budget_exhausted = True
             summary.paused = True
             summary.pause_reason = pause_reason
-            break
+
+        if extra_note:
+            record(item.identifier, "queue", "queued_template", item.title, age_hours)
+        else:
+            record(item.identifier, "queue", "queued", item.title, age_hours)
 
     summary.reason_counts = dict(counts)
     if explain:

@@ -346,8 +346,9 @@ def test_budget_guard_pauses_on_limit_and_429(tmp_path):
         daily_token_budget=1000,
         now=_now(),
     )
-    assert outcome == "paused" and paused is True and "429" in reason
+    assert outcome == "ingested" and paused is True and "429" in reason
     assert db.get_poller_state()["status"] == "paused"
+    assert all(m["draft_source"] == "template draft (not simplified)" for m in db.get_messages())
 
     # Budget exhaustion pauses before making any further LLM call.
     db2 = QueueDB(tmp_path / "queue2.db")

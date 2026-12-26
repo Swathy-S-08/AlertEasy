@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 import json
-from collections import defaultdict
+import time as _time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List
@@ -26,6 +26,12 @@ from src.queue_db import (
     QueueDB,
     format_expiry_countdown,
     parse_timestamp,
+)
+from src.queue_ui import (
+    AlertGroup,
+    default_language_for_alert,
+    group_messages_by_alert,
+    regenerate_language_draft,
 )
 
 st.set_page_config(page_title="alert_easy", layout="wide")
@@ -51,30 +57,13 @@ def get_db() -> QueueDB:
     return QueueDB(DEFAULT_DB_PATH)
 
 
-@st.cache_resource
-def build_index():
-    from src.vector_store import AlertVectorStore
-
-    folder = Path(__file__).resolve().parent / ".alert_easy"
-    store = AlertVectorStore(persist_directory=str(folder / "chroma"))
-    store.load_alerts_dir(ALERTS_DIR)
-    return store
-
-
-def regenerate_draft(alert: Alert, language: str, reference_draft: str, feedback: str) -> str:
-    from src.agentic_rag import rewrite_alert_agentic
-    from src.llm import ask_groq
-
-    store = build_index()
-    result = rewrite_alert_agentic(
-        alert=alert,
-        language=language,
-        search_with_ids_fn=store.search_with_ids,
-        ask_llm_fn=ask_groq,
-        reference_draft=reference_draft,
-        reviewer_feedback=feedback,
+def _severity_badge(severity: str) -> str:
+    color = SEVERITY_COLORS.get(severity.strip().lower(), "#4b5563")
+    label = html.escape(severity or "Unknown")
+    return (
+        f"<span style='background:{color};color:#fff;padding:2px 8px;"
+        f"border-radius:10px;font-size:0.8em;font-weight:600;'>{label}</span>"
     )
-    return result.answer.strip()
 
 
 def _draft_source_badge(draft_source: object) -> str:
@@ -115,15 +104,6 @@ def _compute_poller_badge(poller_state: Dict[str, str], poll_interval_seconds: i
     return f"NOT POLLING (last poll {_format_age(age_sec)} ago)", "#b91c1c"
 
 
-def _severity_badge(severity: str) -> str:
-    color = SEVERITY_COLORS.get(severity.strip().lower(), "#4b5563")
-    label = html.escape(severity or "Unknown")
-    return (
-        f"<span style='background:{color};color:#fff;padding:2px 8px;"
-        f"border-radius:10px;font-size:0.8em;font-weight:600;'>{label}</span>"
-    )
-
-
 def _render_status_log(db: QueueDB, message_id: int) -> None:
     entries = db.get_status_log(message_id)
     if not entries:
@@ -135,15 +115,191 @@ def _render_status_log(db: QueueDB, message_id: int) -> None:
             st.caption(f"{entry['time']}  |  {frm} → {entry['to_status']}  |  {entry['who']}{reason}")
 
 
-def _reference_for(alert: Alert, language: str) -> tuple[int, str]:
-    lang_idx = LANGUAGES.index(language) if language in LANGUAGES else 0
-    return lang_idx, rewrite_alert(alert)[1][lang_idx]
+def _render_version_history(db: QueueDB, alert_id: str, language: str) -> None:
+    versions = db.get_message_versions(alert_id, language)
+    if len(versions) <= 1:
+        return
+    with st.expander(f"Version history ({len(versions)} versions)", expanded=False):
+        for v in versions:
+            st.caption(
+                f"v{v['version']} · {v['status']} · {v.get('draft_source', '')} · {v['updated_at']}"
+            )
+            st.text(str(v["text"]))
 
 
-def _location_text(alert: Alert | None, msg: Dict[str, object]) -> str:
-    if alert is None:
-        return str(msg["alert_id"])
-    return " · ".join(filter(None, [alert.area_description, alert.places])) or str(msg["alert_id"])
+def _select_language_for_card(tab_name: str, group: AlertGroup) -> str:
+    """Render per-alert language dropdown and persist selection across auto-refresh."""
+    ordered = [l for l in LANGUAGES if l in group.languages] + [
+        l for l in group.languages if l not in LANGUAGES
+    ]
+    state_key = f"selected_lang_{tab_name}_{group.alert_id}"
+    default_lang = default_language_for_alert(group.languages)
+    if state_key not in st.session_state or st.session_state[state_key] not in ordered:
+        st.session_state[state_key] = default_lang
+
+    return st.selectbox(
+        "Language",
+        ordered,
+        key=state_key,
+        format_func=lambda lang: f"{lang} - {group.languages[lang]['status']}",
+    )
+
+
+def _render_alert_header(group: AlertGroup) -> None:
+    """Render the single shared header for an alert card."""
+    is_cancel = group.msg_type.strip().lower() == "cancel"
+    prefix = "CANCEL · " if is_cancel else ""
+    hist_badge = (
+        " · <span style='background:#1d4ed8;color:#fff;padding:1px 6px;"
+        "border-radius:8px;font-size:0.75em;'>historical</span>"
+        if group.source_tag == "historical"
+        else ""
+    )
+    chip = (
+        f"<span style='background:#334155;color:#fff;padding:2px 8px;"
+        f"border-radius:10px;font-size:0.78em;font-weight:600;'>{html.escape(group.summary_chip)}</span>"
+    )
+    h_left, h_right = st.columns([3, 1])
+    with h_left:
+        st.markdown(
+            f"**{prefix}{html.escape(group.hazard)}** · {_severity_badge(group.severity)} · "
+            f"`{group.urgency}` · {chip}{hist_badge}",
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            f"ID: {group.alert_id}  •  Region/Districts: {group.area or '—'}  •  "
+            f"Issuer: {group.issuer or '—'}"
+        )
+    with h_right:
+        st.caption(format_expiry_countdown(group.expires_at))
+        st.caption(f"Expires: {group.expires_at or '—'}")
+
+    if group.source_headline:
+        st.markdown(f"**Original headline:** {group.source_headline}")
+    if group.source_instruction:
+        st.info(f"**Original instruction:** {group.source_instruction}")
+    if group.fact_sheet:
+        with st.expander("Fact sheet", expanded=False):
+            st.text(group.fact_sheet)
+
+
+def _render_language_actions(
+    *,
+    db: QueueDB,
+    tab_name: str,
+    group: AlertGroup,
+    lang: str,
+    msg: Dict[str, object],
+    alert_obj: Alert | None,
+    budget_exhausted: bool,
+    daily_token_budget: int,
+    tokens_used: int,
+    approval_times: Dict[int, str],
+) -> None:
+    """Render message text, provenance, flags, and Approve/Edit/Reject/Regenerate for ONE language."""
+    mid = int(msg["id"])
+    status = str(msg["status"])
+    has_conflict = msg.get("flag_source") == "source_conflict"
+    feedback_key = f"regen_feedback_{tab_name}_{mid}"
+
+    st.markdown(
+        f"**{lang}** (`v{msg['version']}` · `{status}`) · {_draft_source_badge(msg.get('draft_source'))}",
+        unsafe_allow_html=True,
+    )
+    if msg.get("flag_reason"):
+        st.error(f"Check/Review flag ({msg.get('flag_source') or 'unknown'}): {msg['flag_reason']}")
+    elif status == "approved":
+        st.success(
+            f"Approved by {msg.get('reviewer') or '—'} at {approval_times.get(mid, msg['updated_at'])}"
+        )
+
+    st.write(msg["text"])
+    if feedback_key in st.session_state and st.session_state[feedback_key]:
+        msg_info = st.session_state.pop(feedback_key)
+        st.info(msg_info)
+
+    if status in ("expired", "superseded"):
+        _render_version_history(db, group.alert_id, lang)
+        _render_status_log(db, mid)
+        return
+
+    c_app, c_edit, c_rej, c_reg = st.columns(4)
+
+    with c_app.popover(
+        "Approve",
+        disabled=(status != "pending" or has_conflict),
+        use_container_width=True,
+    ):
+        with st.form(f"app_{tab_name}_{mid}", clear_on_submit=True):
+            reviewer = st.text_input("Reviewer name", key=f"app_who_{tab_name}_{mid}")
+            note = st.text_input("Optional note", key=f"app_note_{tab_name}_{mid}")
+            if st.form_submit_button("Confirm approve", type="primary", disabled=has_conflict):
+                if not reviewer.strip():
+                    st.error("Enter reviewer name.")
+                else:
+                    db.approve_message(mid, reviewer, note)
+                    st.rerun()
+
+    with c_edit.popover("Edit", use_container_width=True):
+        with st.form(f"edit_{tab_name}_{mid}"):
+            editor = st.text_input("Editor name", key=f"edit_who_{tab_name}_{mid}")
+            new_text = st.text_area("Draft text", value=str(msg["text"]), key=f"edit_txt_{tab_name}_{mid}", height=120)
+            if st.form_submit_button("Save edit"):
+                if not editor.strip():
+                    st.error("Enter editor name.")
+                else:
+                    if alert_obj is not None:
+                        lang_idx = LANGUAGES.index(lang) if lang in LANGUAGES else 0
+                        ref_draft = rewrite_alert(alert_obj)[1][lang_idx]
+                        ok = validate_draft(new_text, ref_draft, lang_idx)
+                    else:
+                        ok = bool(new_text.strip())
+                    reason = "" if ok else "Check language and original numbers."
+                    db.edit_message(mid, new_text, editor, ok, reason)
+                    st.rerun()
+
+    with c_rej.popover("Reject", use_container_width=True):
+        with st.form(f"rej_{tab_name}_{mid}", clear_on_submit=True):
+            reviewer = st.text_input("Reviewer name", key=f"rej_who_{tab_name}_{mid}")
+            reason = st.selectbox("Reason", REJECTION_REASONS, key=f"rej_rsn_{tab_name}_{mid}")
+            note = st.text_input("Optional note", key=f"rej_note_{tab_name}_{mid}")
+            if st.form_submit_button("Confirm reject"):
+                if not reviewer.strip():
+                    st.error("Enter reviewer name.")
+                else:
+                    db.reject_message(mid, reviewer, reason, note)
+                    st.rerun()
+
+    with c_reg.popover(
+        "Regenerate",
+        disabled=budget_exhausted,
+        use_container_width=True,
+    ):
+        if budget_exhausted:
+            st.warning(f"Daily token budget exhausted ({tokens_used}/{daily_token_budget}).")
+        else:
+            with st.form(f"reg_{tab_name}_{mid}", clear_on_submit=True):
+                who = st.text_input("Reviewer name", key=f"reg_who_{tab_name}_{mid}")
+                reason_cat = st.selectbox("Reason", REJECTION_REASONS, key=f"reg_rsn_{tab_name}_{mid}")
+                fb_note = st.text_input("What is wrong (optional feedback)", key=f"reg_fb_{tab_name}_{mid}")
+                if st.form_submit_button("Run Regenerate", type="primary"):
+                    ok, info_msg, _new_id = regenerate_language_draft(
+                        db=db,
+                        message_id=mid,
+                        who=who or "reviewer",
+                        reason_category=reason_cat,
+                        feedback_note=fb_note,
+                        daily_token_budget=daily_token_budget,
+                        alert=alert_obj,
+                    )
+                    st.session_state[feedback_key] = info_msg
+                    st.rerun()
+
+    if budget_exhausted:
+        st.caption(f"Regenerate disabled: daily token budget exhausted ({tokens_used}/{daily_token_budget}).")
+
+    _render_version_history(db, group.alert_id, lang)
+    _render_status_log(db, mid)
 
 
 # Load alert definitions, initialize SQLite queue, and reconcile expiry on every page load.
@@ -156,37 +312,22 @@ expired_now = db.expire_overdue_messages()
 poller_state = db.get_poller_state()
 tokens_used = db.get_daily_tokens_used()
 token_budget = int(poller_state.get("daily_token_budget", CONFIG["daily_token_budget"]))
+budget_exhausted = tokens_used >= token_budget
 
 view_mode = st.sidebar.radio("Queue view", ["Live", "Archive"], horizontal=True, index=0, key="queue_view_mode")
-now_utc = datetime.now(timezone.utc)
+all_messages = db.get_messages()
+groups = group_messages_by_alert(all_messages, view_mode=view_mode, alert_map=alert_map)
 
-
-def _in_view(msg: Dict[str, object]) -> bool:
-    is_hist = msg.get("source_tag") == "historical"
-    return is_hist if view_mode == "Archive" else not is_hist
-
-
-def _not_expired(msg: Dict[str, object]) -> bool:
-    exp_dt = parse_timestamp(str(msg.get("expires_at", "")))
-    return exp_dt is None or exp_dt > now_utc
-
-
-all_pending = [m for m in db.get_pending_messages() if _in_view(m)]
-if view_mode == "Live":
-    pending_msgs = [m for m in all_pending if _not_expired(m)]
-else:
-    pending_msgs = all_pending
-approved_msgs = [m for m in db.get_messages(("approved",)) if _in_view(m)]
-flagged_msgs = [m for m in db.get_messages(("flagged",)) if _in_view(m)]
-archived_msgs = [m for m in db.get_messages(("expired", "superseded")) if _in_view(m)]
+pending_alerts = [g for g in groups if g.has_pending]
+approved_alerts = [g for g in groups if g.has_approved]
+flagged_alerts = [g for g in groups if g.has_flagged]
+archived_msgs = [
+    m
+    for m in db.get_messages(("expired", "superseded"))
+    if (m.get("source_tag") == "historical") == (view_mode == "Archive")
+]
+archived_alert_ids = {str(m["alert_id"]) for m in archived_msgs}
 approval_times = db.get_approval_times()
-
-counts = {
-    "pending": len(pending_msgs),
-    "approved": len(approved_msgs),
-    "flagged": len(flagged_msgs),
-    "expired_superseded": len(archived_msgs),
-}
 
 with st.sidebar:
     st.title("alert_easy")
@@ -200,10 +341,10 @@ with st.sidebar:
         key="auto_refresh_sec",
     )
     auto_refresh = st.checkbox("Enable auto-refresh", value=True, key="auto_refresh_on")
-    st.metric("Pending", counts["pending"])
-    st.metric("Approved", counts["approved"])
-    st.metric("Flagged", counts["flagged"])
-    st.metric("Expired / Superseded", counts["expired_superseded"])
+    st.metric("Pending alerts", len(pending_alerts))
+    st.metric("Approved alerts", len(approved_alerts))
+    st.metric("Flagged alerts", len(flagged_alerts))
+    st.metric("Expired / Superseded", len(archived_alert_ids))
     st.link_button("Open Sachet", "https://sachet.ndma.gov.in/")
     st.download_button(
         "Export queue (SQLite)",
@@ -212,7 +353,7 @@ with st.sidebar:
                 "feed": FEED_URL,
                 "sources": [alert_to_dict(x) for x in alerts],
                 "poller_state": poller_state,
-                "messages": db.get_messages(),
+                "messages": all_messages,
                 "status_log": db.get_status_log(),
             },
             ensure_ascii=False,
@@ -224,8 +365,6 @@ with st.sidebar:
 
 # Periodic full-app auto-refresh using Streamlit's native fragment timer.
 if auto_refresh:
-    import time as _time
-
     _last_tick_key = "_ae_last_auto_refresh"
 
     @st.fragment(run_every=int(refresh_seconds))
@@ -263,288 +402,112 @@ if expired_now:
 
 tab_pending, tab_approved, tab_flagged, tab_archived = st.tabs(
     [
-        f"Pending ({counts['pending']})",
-        f"Approved ({counts['approved']})",
-        f"Flagged ({counts['flagged']})",
-        f"Expired/Superseded ({counts['expired_superseded']})",
+        f"Pending ({len(pending_alerts)})",
+        f"Approved ({len(approved_alerts)})",
+        f"Flagged ({len(flagged_alerts)})",
+        f"Expired/Superseded ({len(archived_alert_ids)})",
     ]
 )
 
 with tab_pending:
-    st.subheader(f"Pending ({len(pending_msgs)})")
+    st.subheader(f"Pending alerts ({len(pending_alerts)})")
     st.caption("Sorted by Cancel first, then severity, urgency, and age.")
-    if not pending_msgs:
-        st.info("No pending messages right now. (Archived alerts whose expires_at has passed move to Expired/Superseded.)")
+    if not pending_alerts:
+        st.info("No pending alerts in this view.")
 
-    for msg in pending_msgs:
-        mid = int(msg["id"])
-        alert = alert_map.get(str(msg["alert_id"]))
-        is_cancel = str(msg.get("msg_type", "")).strip().lower() == "cancel"
-        has_conflict = msg.get("flag_source") == "source_conflict"
-        location = _location_text(alert, msg)
-
+    for group in pending_alerts:
         with st.container(border=True):
-            head_left, head_right = st.columns([3, 1])
-            with head_left:
-                prefix = "CANCEL · " if is_cancel else ""
-                hist_badge = (
-                    " · <span style='background:#1d4ed8;color:#fff;padding:1px 6px;"
-                    "border-radius:8px;font-size:0.75em;'>historical</span>"
-                    if msg.get("source_tag") == "historical"
-                    else ""
-                )
-                event_label = alert.disaster_type if alert else msg.get("hazard") or msg["alert_id"]
-                st.markdown(
-                    f"**{prefix}{html.escape(str(event_label))}** · {_severity_badge(str(msg['severity']))} · "
-                    f"`{msg['urgency']}` · `{msg['language']}` · `v{msg['version']}` · "
-                    f"{_draft_source_badge(msg.get('draft_source'))}{hist_badge}",
-                    unsafe_allow_html=True,
-                )
-                st.caption(f"{msg['alert_id']}  •  {location}")
-            with head_right:
-                st.caption(format_expiry_countdown(str(msg["expires_at"])))
-                st.caption(f"Created: {msg['created_at']}")
-
-            if has_conflict:
-                st.warning(
-                    f"Source conflict unresolved: {msg.get('flag_reason') or 'Conflict detected'}. "
-                    "Approve is disabled until resolved."
-                )
-            if msg.get("fact_sheet"):
-                with st.expander("Fact sheet", expanded=False):
-                    st.text(str(msg["fact_sheet"]))
-
-            left, right = st.columns([1, 1.3], gap="large")
-            with left:
-                if alert is not None:
-                    st.caption(f"{alert.alert_source} • Official warning")
-                    st.write(alert.warning_message)
-                    notes = " ".join(filter(None, [alert.description, alert.instruction]))
-                    if notes:
-                        st.info(notes)
-                st.caption(f"Expires at: {msg['expires_at']}")
-            with right:
-                st.write(msg["text"])
-                a_col, e_col, r_col = st.columns(3)
-
-                with a_col.popover("Approve", disabled=has_conflict, use_container_width=True):
-                    with st.form(f"approve_form_{mid}", clear_on_submit=True):
-                        reviewer = st.text_input("Reviewer name", key=f"app_who_{mid}")
-                        note = st.text_input("Optional note", key=f"app_note_{mid}")
-                        if st.form_submit_button("Confirm approve", type="primary", disabled=has_conflict):
-                            if not reviewer.strip():
-                                st.error("Enter reviewer name.")
-                            else:
-                                db.approve_message(mid, reviewer, note)
-                                st.rerun()
-
-                with e_col.popover("Edit", use_container_width=True):
-                    with st.form(f"edit_form_{mid}"):
-                        editor = st.text_input("Editor name", key=f"edit_who_{mid}")
-                        new_text = st.text_area("Draft text", value=str(msg["text"]), key=f"edit_txt_{mid}", height=120)
-                        if st.form_submit_button("Save edit"):
-                            if not editor.strip():
-                                st.error("Enter editor name.")
-                            else:
-                                if alert is not None:
-                                    lang_idx, ref_draft = _reference_for(alert, str(msg["language"]))
-                                    ok = validate_draft(new_text, ref_draft, lang_idx)
-                                else:
-                                    ok = bool(new_text.strip())
-                                reason = "" if ok else "Check language and original numbers."
-                                db.edit_message(mid, new_text, editor, ok, reason)
-                                st.rerun()
-
-                with r_col.popover("Reject", use_container_width=True):
-                    with st.form(f"reject_form_{mid}", clear_on_submit=True):
-                        reviewer = st.text_input("Reviewer name", key=f"rej_who_{mid}")
-                        reason = st.selectbox("Reason", REJECTION_REASONS, key=f"rej_reason_{mid}")
-                        note = st.text_input("Optional note", key=f"rej_note_{mid}")
-                        if st.form_submit_button("Confirm reject"):
-                            if not reviewer.strip():
-                                st.error("Enter reviewer name.")
-                            else:
-                                db.reject_message(mid, reviewer, reason, note)
-                                st.rerun()
-
-                _render_status_log(db, mid)
+            _render_alert_header(group)
+            lang = _select_language_for_card("pending", group)
+            _render_language_actions(
+                db=db,
+                tab_name="pending",
+                group=group,
+                lang=lang,
+                msg=group.languages[lang],
+                alert_obj=alert_map.get(group.alert_id),
+                budget_exhausted=budget_exhausted,
+                daily_token_budget=token_budget,
+                tokens_used=tokens_used,
+                approval_times=approval_times,
+            )
 
 with tab_approved:
     st.warning("Simulated - not an official alert system")
-    st.subheader(f"Approved ({len(approved_msgs)})")
+    st.subheader(f"Approved alerts ({len(approved_alerts)})")
 
-    if approved_msgs:
+    if approved_alerts:
         f1, f2, f3 = st.columns(3)
-        lang_filter = f1.multiselect("Language", LANGUAGES, default=LANGUAGES, key="app_lang_filter")
-        sev_options = sorted({str(m["severity"]) for m in approved_msgs})
+        lang_filter = f1.multiselect("Approved language", LANGUAGES, default=LANGUAGES, key="app_lang_filter")
+        sev_options = sorted({g.severity for g in approved_alerts})
         sev_filter = f2.multiselect("Severity", sev_options, default=sev_options, key="app_sev_filter")
-        districts = sorted(
-            {
-                alert_map[str(m["alert_id"])].area_description
-                if str(m["alert_id"]) in alert_map
-                else str(m["alert_id"])
-                for m in approved_msgs
-            }
-        )
+        districts = sorted({g.area for g in approved_alerts})
         dist_filter = f3.multiselect("District / area", districts, default=districts, key="app_dist_filter")
 
-        grouped: Dict[str, Dict[str, Dict[str, object]]] = defaultdict(dict)
-        for m in approved_msgs:
-            aid = str(m["alert_id"])
-            area = alert_map[aid].area_description if aid in alert_map else aid
-            if (
-                str(m["language"]) in lang_filter
-                and str(m["severity"]) in sev_filter
-                and area in dist_filter
-            ):
-                grouped[aid][str(m["language"])] = m
+        filtered_approved = [
+            g
+            for g in approved_alerts
+            if any(l in lang_filter for l in g.approved_languages)
+            and g.severity in sev_filter
+            and g.area in dist_filter
+        ]
+        if not filtered_approved:
+            st.info("No approved alerts match the selected filters.")
 
-        if not grouped:
-            st.info("No approved messages match the selected filters.")
-
-        for aid, lang_map in grouped.items():
-            alert = alert_map.get(aid)
-            sample = next(iter(lang_map.values()))
-            sev = str(sample["severity"])
-            urg = str(sample["urgency"])
-            event_label = alert.disaster_type if alert else aid
-            district = _location_text(alert, sample)
-            countdown = format_expiry_countdown(str(sample["expires_at"]))
-
+        for group in filtered_approved:
             with st.container(border=True):
-                st.markdown(
-                    f"### {html.escape(str(event_label))} &nbsp; {_severity_badge(sev)}",
-                    unsafe_allow_html=True,
+                _render_alert_header(group)
+                st.caption(f"Approved languages: {', '.join(group.approved_languages)}")
+                lang = _select_language_for_card("approved", group)
+                _render_language_actions(
+                    db=db,
+                    tab_name="approved",
+                    group=group,
+                    lang=lang,
+                    msg=group.languages[lang],
+                    alert_obj=alert_map.get(group.alert_id),
+                    budget_exhausted=budget_exhausted,
+                    daily_token_budget=token_budget,
+                    tokens_used=tokens_used,
+                    approval_times=approval_times,
                 )
-                st.caption(
-                    f"District: {district}  •  Level: {sev} / {urg}  •  {countdown}  •  ID: {aid}"
-                )
-                card_langs = [lang for lang in LANGUAGES if lang in lang_map] + [
-                    lang for lang in lang_map if lang not in LANGUAGES
-                ]
-                lang_tabs = st.tabs(card_langs)
-                for tab, lang in zip(lang_tabs, card_langs):
-                    msg = lang_map[lang]
-                    mid = int(msg["id"])
-                    approved_at = approval_times.get(mid, str(msg["updated_at"]))
-                    with tab:
-                        st.markdown(_draft_source_badge(msg.get("draft_source")), unsafe_allow_html=True)
-                        st.write(msg["text"])
-                        st.caption(
-                            f"Approver: {msg['reviewer'] or '—'}  •  Approved: {approved_at}  •  "
-                            f"{format_expiry_countdown(str(msg['expires_at']))}"
-                        )
-                        with st.expander("Edit approved message (returns to Pending)"):
-                            with st.form(f"edit_approved_{mid}"):
-                                editor = st.text_input("Editor name", key=f"ea_who_{mid}")
-                                edited_text = st.text_area(
-                                    "Message text",
-                                    value=str(msg["text"]),
-                                    key=f"ea_txt_{mid}",
-                                    height=110,
-                                )
-                                if st.form_submit_button("Save edit & re-check"):
-                                    if not editor.strip():
-                                        st.error("Enter editor name.")
-                                    else:
-                                        if alert is not None:
-                                            lang_idx, ref_draft = _reference_for(alert, lang)
-                                            ok = validate_draft(edited_text, ref_draft, lang_idx)
-                                        else:
-                                            ok = bool(edited_text.strip())
-                                        reason = "" if ok else "Check language and original numbers."
-                                        db.edit_message(mid, edited_text, editor, ok, reason)
-                                        st.rerun()
-                        _render_status_log(db, mid)
     else:
-        st.info("No approved messages yet.")
+        st.info("No approved alerts in this view.")
 
 with tab_flagged:
-    st.subheader(f"Flagged ({len(flagged_msgs)})")
-    if not flagged_msgs:
-        st.info("No flagged messages.")
+    st.subheader(f"Flagged alerts ({len(flagged_alerts)})")
+    if not flagged_alerts:
+        st.info("No flagged alerts in this view.")
 
-    for msg in flagged_msgs:
-        mid = int(msg["id"])
-        alert = alert_map.get(str(msg["alert_id"]))
+    for group in flagged_alerts:
         with st.container(border=True):
-            hist_badge = (
-                " · <span style='background:#1d4ed8;color:#fff;padding:1px 6px;"
-                "border-radius:8px;font-size:0.75em;'>historical</span>"
-                if msg.get("source_tag") == "historical"
-                else ""
+            _render_alert_header(group)
+            lang = _select_language_for_card("flagged", group)
+            _render_language_actions(
+                db=db,
+                tab_name="flagged",
+                group=group,
+                lang=lang,
+                msg=group.languages[lang],
+                alert_obj=alert_map.get(group.alert_id),
+                budget_exhausted=budget_exhausted,
+                daily_token_budget=token_budget,
+                tokens_used=tokens_used,
+                approval_times=approval_times,
             )
-            st.markdown(
-                f"**{html.escape(str(alert.disaster_type if alert else msg.get('hazard') or msg['alert_id']))}** · "
-                f"{_severity_badge(str(msg['severity']))} · `{msg['urgency']}` · "
-                f"`{msg['language']}` · `v{msg['version']}` · "
-                f"{_draft_source_badge(msg.get('draft_source'))}{hist_badge}",
-                unsafe_allow_html=True,
-            )
-            st.caption(f"{msg['alert_id']}  •  {_location_text(alert, msg)}  •  {format_expiry_countdown(str(msg['expires_at']))}")
-            st.error(
-                f"Flag source: {msg.get('flag_source') or 'unknown'}  |  "
-                f"Reason: {msg.get('flag_reason') or 'No reason recorded'}"
-            )
-            if msg.get("fact_sheet"):
-                with st.expander("Fact sheet", expanded=False):
-                    st.text(str(msg["fact_sheet"]))
-            if alert is not None:
-                with st.expander("Official warning"):
-                    st.write(alert.warning_message)
-                    if alert.instruction:
-                        st.info(alert.instruction)
-            st.write(msg["text"])
-
-            extra_feedback = st.text_input(
-                "Additional feedback for regeneration (optional)",
-                key=f"regen_fb_{mid}",
-                placeholder="Defaults to the flag reason above",
-            )
-            if st.button("Regenerate with feedback", key=f"regen_btn_{mid}", type="primary"):
-                if alert is None:
-                    st.warning("Source alert XML not found for regeneration.")
-                else:
-                    feedback = extra_feedback.strip() or str(msg.get("flag_reason") or "")
-                    lang = str(msg["language"])
-                    lang_idx, ref_draft = _reference_for(alert, lang)
-                    try:
-                        new_text = regenerate_draft(alert, lang, ref_draft, feedback)
-                        if not new_text:
-                            raise ValueError("Empty generation")
-                        ok = validate_draft(new_text, ref_draft, lang_idx)
-                        check_reason = "" if ok else "Check language and original numbers."
-                        new_status = db.regenerate_with_feedback(
-                            mid,
-                            new_text,
-                            who="agentic_rag",
-                            check_passed=ok,
-                            check_reason=check_reason,
-                            feedback=feedback,
-                        )
-                        if new_status == "pending":
-                            st.success("Regenerated draft passed fact checks and returned to Pending.")
-                        else:
-                            st.warning("Regenerated draft failed fact checks and stayed in Flagged.")
-                        st.rerun()
-                    except Exception as exc:
-                        st.warning(
-                            f"{type(exc).__name__} • Check dependencies and GROQ_API_KEY. Message kept in Flagged."
-                        )
-            _render_status_log(db, mid)
 
 with tab_archived:
-    st.subheader(f"Expired/Superseded ({len(archived_msgs)})")
+    st.subheader(f"Expired/Superseded ({len(archived_alert_ids)} alerts)")
     view = st.radio("Filter", ["All", "Expired", "Superseded"], horizontal=True, key="arch_filter")
-    filtered = [
+    filtered_arch = [
         m
         for m in archived_msgs
         if view == "All" or str(m["status"]).lower() == view.lower()
     ]
-    if not filtered:
+    if not filtered_arch:
         st.info("No expired or superseded messages matching this filter.")
 
-    for msg in filtered:
+    for msg in filtered_arch:
         mid = int(msg["id"])
         alert = alert_map.get(str(msg["alert_id"]))
         with st.container(border=True):
@@ -562,7 +525,7 @@ with tab_archived:
                 unsafe_allow_html=True,
             )
             st.caption(
-                f"{msg['alert_id']}  •  {_location_text(alert, msg)}  •  "
+                f"{msg['alert_id']}  •  {msg.get('area') or '—'}  •  "
                 f"Expires: {msg['expires_at']}  •  Updated: {msg['updated_at']}"
             )
             st.write(msg["text"])

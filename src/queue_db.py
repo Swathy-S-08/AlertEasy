@@ -168,6 +168,9 @@ class QueueDB:
                     source_tag TEXT NOT NULL DEFAULT 'live',
                     fact_sheet TEXT NOT NULL DEFAULT '',
                     draft_source TEXT NOT NULL DEFAULT 'template draft (not simplified)',
+                    source_headline TEXT NOT NULL DEFAULT '',
+                    source_instruction TEXT NOT NULL DEFAULT '',
+                    source_sender TEXT NOT NULL DEFAULT '',
                     UNIQUE(alert_id, language, version)
                 );
 
@@ -202,6 +205,9 @@ class QueueDB:
                 ("source_tag", "TEXT NOT NULL DEFAULT 'live'"),
                 ("fact_sheet", "TEXT NOT NULL DEFAULT ''"),
                 ("draft_source", "TEXT NOT NULL DEFAULT 'template draft (not simplified)'"),
+                ("source_headline", "TEXT NOT NULL DEFAULT ''"),
+                ("source_instruction", "TEXT NOT NULL DEFAULT ''"),
+                ("source_sender", "TEXT NOT NULL DEFAULT ''"),
             ):
                 if col_name not in existing_cols:
                     conn.execute(f"ALTER TABLE messages ADD COLUMN {col_name} {col_def}")
@@ -442,6 +448,9 @@ class QueueDB:
         source_tag: str = "live",
         fact_sheet: str = "",
         draft_source: str = "template draft (not simplified)",
+        source_headline: str = "",
+        source_instruction: str = "",
+        source_sender: str = "",
     ) -> int:
         """Insert a new draft as pending (or flagged if checks failed or source conflict exists)."""
         timestamp = _to_iso(now or _utc_now())
@@ -466,9 +475,10 @@ class QueueDB:
                     alert_id, language, version, text, status,
                     flag_source, flag_reason, severity, urgency,
                     expires_at, reviewer, created_at, updated_at, msg_type,
-                    area, hazard, source_tag, fact_sheet, draft_source
+                    area, hazard, source_tag, fact_sheet, draft_source,
+                    source_headline, source_instruction, source_sender
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     alert_id,
@@ -489,6 +499,9 @@ class QueueDB:
                     source_tag,
                     fact_sheet,
                     draft_source,
+                    source_headline,
+                    source_instruction,
+                    source_sender,
                 ),
             )
             message_id = int(cursor.lastrowid)
@@ -733,6 +746,101 @@ class QueueDB:
             )
             self._log_transition(conn, message_id, "flagged", new_status, who_clean, log_reason, timestamp)
             return new_status
+
+    def regenerate_new_version(
+        self,
+        message_id: int,
+        new_text: str,
+        who: str,
+        check_passed: bool,
+        check_reason: str = "",
+        feedback: str = "",
+        tokens_used: int = 0,
+        draft_source: str = "model draft",
+        now: Optional[datetime] = None,
+    ) -> int:
+        """Create a new version row (v2, v3...) for the selected language, keeping older versions for history."""
+        who_clean = who.strip() or "reviewer"
+        timestamp = _to_iso(now or _utc_now())
+        with self._connect() as conn:
+            old = conn.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if old is None:
+                raise ValueError(f"Message {message_id} not found.")
+            if old["status"] in ("expired", "superseded"):
+                raise ValueError(f"Cannot regenerate message in status '{old['status']}'.")
+
+            next_ver = self._next_version(conn, str(old["alert_id"]), str(old["language"]))
+            new_status = "pending" if check_passed else "flagged"
+            flag_source: Optional[str] = None if check_passed else "checker"
+            flag_reason: Optional[str] = None if check_passed else (check_reason or "Fact check failed.")
+
+            # Mark previous active version superseded without deleting it.
+            conn.execute(
+                "UPDATE messages SET status = 'superseded', updated_at = ? WHERE id = ?",
+                (timestamp, message_id),
+            )
+            self._log_transition(
+                conn,
+                message_id,
+                str(old["status"]),
+                "superseded",
+                who_clean,
+                f"Replaced by regenerated v{next_ver}",
+                timestamp,
+            )
+
+            cursor = conn.execute(
+                """
+                INSERT INTO messages (
+                    alert_id, language, version, text, status,
+                    flag_source, flag_reason, severity, urgency,
+                    expires_at, reviewer, created_at, updated_at, msg_type,
+                    area, hazard, source_tag, fact_sheet, draft_source,
+                    source_headline, source_instruction, source_sender
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    old["alert_id"],
+                    old["language"],
+                    next_ver,
+                    new_text,
+                    new_status,
+                    flag_source,
+                    flag_reason,
+                    old["severity"],
+                    old["urgency"],
+                    old["expires_at"],
+                    timestamp,
+                    timestamp,
+                    old["msg_type"],
+                    old["area"],
+                    old["hazard"],
+                    old["source_tag"],
+                    old["fact_sheet"],
+                    draft_source,
+                    old["source_headline"],
+                    old["source_instruction"],
+                    old["source_sender"],
+                ),
+            )
+            new_id = int(cursor.lastrowid)
+            fb_clean = feedback.strip() or "none"
+            regen_reason = (
+                f"Regenerated {old['language']} v{next_ver} | feedback={fb_clean} | tokens={tokens_used}"
+                + (f" | check_failed={flag_reason}" if not check_passed else "")
+            )
+            self._log_transition(conn, new_id, str(old["status"]), new_status, who_clean, regen_reason, timestamp)
+            return new_id
+
+    def get_message_versions(self, alert_id: str, language: str) -> List[Dict[str, object]]:
+        """Return all versions for `(alert_id, language)` ordered newest first."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM messages WHERE alert_id = ? AND language = ? ORDER BY version DESC",
+                (alert_id, language),
+            ).fetchall()
+            return [dict(row) for row in rows]
 
     def expire_overdue_messages(self, now: Optional[datetime] = None) -> int:
         """Move all active messages whose `expires_at` has passed to `expired`."""
