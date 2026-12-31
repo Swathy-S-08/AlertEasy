@@ -554,6 +554,12 @@ class QueueDB:
                     version=1,
                     who="pipeline",
                     now=now,
+                    area=" · ".join(filter(None, [alert.area_description, alert.places])),
+                    hazard=alert.disaster_type,
+                    source_tag="historical",
+                    source_headline=alert.warning_message,
+                    source_instruction=alert.instruction,
+                    source_sender=alert.alert_source,
                 )
                 inserted += 1
             if meta.referenced_ids and meta.msg_type.lower() in ("update", "cancel"):

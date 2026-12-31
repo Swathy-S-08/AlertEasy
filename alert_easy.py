@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import html
 import json
+import os
+import threading
 import time as _time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,6 +57,92 @@ def get_alerts() -> List[Alert]:
 @st.cache_resource
 def get_db() -> QueueDB:
     return QueueDB(DEFAULT_DB_PATH)
+
+
+@st.cache_resource
+def get_poll_lock() -> threading.Lock:
+    return threading.Lock()
+
+
+def _load_streamlit_secrets_into_env() -> None:
+    """Expose GROQ_API_KEY / GROQ_MODEL from Streamlit Cloud secrets to os.environ if unset."""
+    try:
+        for key in ("GROQ_API_KEY", "GROQ_MODEL"):
+            if not os.getenv(key) and key in st.secrets:
+                val = str(st.secrets[key]).strip()
+                if val:
+                    os.environ[key] = val
+    except Exception:
+        # No secrets.toml configured locally; continue cleanly with .env / template fallback.
+        pass
+
+
+def _is_poll_stale(poller_state: Dict[str, str], interval_seconds: int) -> bool:
+    last_dt = parse_timestamp(poller_state.get("last_poll_at", ""))
+    if last_dt is None:
+        return True
+    age_sec = (datetime.now(timezone.utc) - last_dt).total_seconds()
+    return age_sec >= max(30, interval_seconds)
+
+
+def _run_in_app_poll(db: QueueDB, *, force: bool = False) -> str:
+    """Run one Sachet live poll inside the Streamlit process (safe for Streamlit Community Cloud)."""
+    lock = get_poll_lock()
+    if not lock.acquire(blocking=False):
+        return "Poll already in progress."
+    try:
+        poller_state = db.get_poller_state()
+        interval = int(CONFIG["poll_interval_seconds"])
+        if not force and not _is_poll_stale(poller_state, interval):
+            return ""
+
+        from poller import poll_once
+        from src.etag_cache import DEFAULT_CACHE_DIR, ETagCache, FetchError
+
+        cache = ETagCache(DEFAULT_CACHE_DIR)
+        has_groq = bool(os.getenv("GROQ_API_KEY"))
+        # Fall back cleanly to template drafts when no key is set or daily budget is exhausted.
+        use_groq = has_groq and db.get_daily_tokens_used() < int(CONFIG["daily_token_budget"])
+        try:
+            summary = poll_once(
+                db=db,
+                cache=cache,
+                rss_url=CONFIG["rss_url"],
+                user_agent=CONFIG["user_agent"],
+                regions=CONFIG["regions"],
+                hazard_keywords=CONFIG["hazard_keywords"],
+                allowed_languages=CONFIG["allowed_languages"],
+                region_districts=CONFIG.get("region_districts"),
+                region_suffixes=CONFIG.get("region_suffixes"),
+                max_per_poll=int(CONFIG["max_per_poll"]),
+                max_ambiguous_per_poll=int(CONFIG.get("max_ambiguous_per_poll", 10)),
+                max_alert_age_hours=float(CONFIG.get("max_alert_age_hours", 48)),
+                daily_token_budget=int(CONFIG["daily_token_budget"]),
+                timeout=int(CONFIG["http_timeout_seconds"]),
+                use_groq=use_groq,
+                explain=False,
+            )
+            mode = "Groq" if use_groq else "template drafts"
+            return (
+                f"Polled live feed ({mode}): {summary.new_count} new, "
+                f"{summary.skipped_count} skipped, {summary.superseded_count} superseded."
+            )
+        except FetchError as exc:
+            db.update_poller_state(
+                status="paused",
+                pause_reason=f"Live poll error: {exc}",
+                last_poll_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            )
+            return f"Live poll failed: {exc}"
+        except Exception as exc:
+            db.update_poller_state(
+                status="paused",
+                pause_reason=f"Live poll error ({type(exc).__name__}): {exc}",
+                last_poll_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            )
+            return f"Live poll error ({type(exc).__name__}): {exc}"
+    finally:
+        lock.release()
 
 
 def _severity_badge(severity: str) -> str:
@@ -302,12 +390,22 @@ def _render_language_actions(
     _render_status_log(db, mid)
 
 
+# Expose Streamlit Cloud secrets (if configured) to os.environ.
+_load_streamlit_secrets_into_env()
+
 # Load alert definitions, initialize SQLite queue, and reconcile expiry on every page load.
 alerts = get_alerts()
 alert_map: Dict[str, Alert] = {a.identifier: a for a in alerts}
 db = get_db()
-if not db.get_messages() and db.get_seen_alerts_count() == 0:
+
+# Ensure Archive view always has the 10 historical CAP XML alerts tagged source_tag='historical'.
+has_historical = any(m.get("source_tag") == "historical" for m in db.get_messages())
+if not has_historical:
     db.seed_from_alerts(alerts, ALERTS_DIR)
+
+# Auto-poll Sachet when last_poll_at is missing or stale (ideal for Streamlit Community Cloud).
+poll_notice = _run_in_app_poll(db, force=False)
+
 expired_now = db.expire_overdue_messages()
 poller_state = db.get_poller_state()
 tokens_used = db.get_daily_tokens_used()
@@ -341,6 +439,10 @@ with st.sidebar:
         key="auto_refresh_sec",
     )
     auto_refresh = st.checkbox("Enable auto-refresh", value=True, key="auto_refresh_on")
+    if st.button("Poll live feed now", use_container_width=True, key="manual_poll_btn"):
+        with st.spinner("Polling NDMA Sachet feed..."):
+            st.session_state["_last_poll_notice"] = _run_in_app_poll(db, force=True)
+        st.rerun()
     st.metric("Pending alerts", len(pending_alerts))
     st.metric("Approved alerts", len(approved_alerts))
     st.metric("Flagged alerts", len(flagged_alerts))
@@ -397,6 +499,11 @@ st.markdown(
 )
 if p_status == "paused" and pause_reason:
     st.warning(f"Poller paused: {pause_reason}")
+manual_notice = st.session_state.pop("_last_poll_notice", "")
+if manual_notice:
+    st.info(manual_notice)
+elif poll_notice:
+    st.info(poll_notice)
 if expired_now:
     st.info(f"Moved {expired_now} overdue message(s) to Expired on page load.")
 
